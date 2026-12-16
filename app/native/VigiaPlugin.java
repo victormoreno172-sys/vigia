@@ -64,6 +64,7 @@ public class VigiaPlugin extends Plugin {
         r.put("line", VigiaService.lastLine);
         r.put("lastTick", VigiaService.lastTick);
         r.put("openCoin", Store.str(getContext(), "openCoin", ""));
+        r.put("filt", Store.str(getContext(), "filt", "{}"));
         Store.put(getContext(), "openCoin", "");
         PowerManager pm = (PowerManager) getContext().getSystemService(android.content.Context.POWER_SERVICE);
         r.put("batteryFree", Build.VERSION.SDK_INT < 23 || pm.isIgnoringBatteryOptimizations(getContext().getPackageName()));

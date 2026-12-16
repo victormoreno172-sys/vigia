@@ -54,6 +54,9 @@ public class Engine {
         return out;
     }
 
+    /** coin → {financiación por hora relativa, spread relativo, cambio 24 h %} */
+    public static final java.util.Map<String, double[]> EXTRA = new java.util.concurrent.ConcurrentHashMap<>();
+
     /** Precio de los perpetuos (BTC, ETH, SOL) en USD. */
     public static double[] perpPrices() throws Exception {
         JSONArray t = new JSONObject(get("https://futures.kraken.com/derivatives/api/v3/tickers")).getJSONArray("tickers");
@@ -61,7 +64,13 @@ public class Engine {
         for (int i = 0; i < t.length(); i++) {
             JSONObject o = t.getJSONObject(i);
             for (int k = 0; k < COINS.length; k++)
-                if (perp(COINS[k]).equals(o.optString("symbol"))) p[k] = o.optDouble("last", o.optDouble("markPrice", 0));
+                if (perp(COINS[k]).equals(o.optString("symbol"))) {
+                    p[k] = o.optDouble("last", o.optDouble("markPrice", 0));
+                    double ix = o.optDouble("indexPrice", p[k]), bid = o.optDouble("bid", 0), ask = o.optDouble("ask", 0);
+                    double fr = o.optDouble("fundingRatePrediction", o.optDouble("fundingRate", 0));
+                    // financiación relativa por hora (Kraken la da en $ por contrato) y diferencia compra/venta relativa
+                    EXTRA.put(COINS[k], new double[]{ix > 0 ? fr / ix : 0, (bid > 0 && ask > 0) ? (ask - bid) / ((ask + bid) / 2) : 0, o.optDouble("change24h", 0)});
+                }
         }
         return p;
     }

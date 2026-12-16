@@ -137,6 +137,9 @@ public class VigiaService extends Service {
             if (st.equals("pending") || (st.equals("taken") && !ex.has("res"))) return;
             if (ex.optString("id").equals(sg.id) && ex.optString("dir").equals(sg.dir) && now - ex.optLong("t") < 4 * 3600_000L) return;
         }
+        // ---- filtros de un trader con cabeza: si alguno falla, no se manda la señal (y se apunta por qué)
+        String no = filter(c, sg, s, p, now);
+        if (no != null) { skipNote(c, sg, no, now); return; }
         // tamaño según el dinero por operación (en €) y el apalancamiento
         double stake = Math.max(1, Store.num(this, "stake", 10));
         int lev = (int) Math.max(1, Math.min(10, Math.round(Store.num(this, "lev", 3))));
@@ -146,7 +149,7 @@ public class VigiaService extends Service {
         try { bk = Engine.book(c); } catch (Exception ignored) {}
         double[] d7 = s.d7.clone(); d7[d7.length - 1] = p;
         Engine.Plan pl = Engine.plan(sg.dir, p, sg.stop, bk, Engine.reach(d7));
-        if (pl == null) return; // el objetivo realista no compensa el riesgo
+        if (pl == null) { skipNote(c, sg, "El objetivo realista (muros del libro de órdenes y lo que suele moverse) no compensa lo que arriesgas.", now); return; }
         sg.stop = pl.stop;
         double dist = Math.abs(p - sg.stop), sp = dist / p;
         boolean L = sg.dir.equals("long");
@@ -172,6 +175,50 @@ public class VigiaService extends Service {
         String body = (L ? "Compra " : "Vende ") + q + " " + c + " a unos " + money(p) + "\nStop loss: " + money(sg.stop) + "\nTake profit: " + money(tp) + " (gana " + String.format(ES, "%.1f", pl.rr) + " veces lo que arriesgas)"
                 + "\nApalancamiento: x" + lev + " (pones " + fmt0(stake) + " €)\nVálida " + (sg.id.equals("A") ? 90 : 60) + " min, mientras el precio no se aleje más de un 0,5 %.\nCuando llegue a " + money(pl.be) + ", mueve el stop a la entrada.";
         alert((int) (now % 100000) + 10, title, body);
+    }
+
+    private String filter(String c, Engine.Signal sg, Engine.Series s, double p, long now) throws Exception {
+        boolean L = sg.dir.equals("long");
+        // 1) Límite diario: 2 stops de operaciones metidas hoy → por hoy se para (evita la revancha)
+        java.util.Calendar cal = java.util.Calendar.getInstance(); cal.set(java.util.Calendar.HOUR_OF_DAY, 0); cal.set(java.util.Calendar.MINUTE, 0); cal.set(java.util.Calendar.SECOND, 0);
+        long day0 = cal.getTimeInMillis(); int losses = 0;
+        JSONArray log = Store.log(this);
+        for (int i = 0; i < log.length(); i++) { JSONObject l = log.getJSONObject(i);
+            if ("taken".equals(l.optString("dec")) && "stop".equals(l.optString("res")) && !l.optBoolean("beDone") && l.optLong("ct") >= day0) losses++; }
+        if (losses >= 2) return "Hoy ya te han saltado 2 stops. Por hoy no hay más señales: mañana con la cabeza fría.";
+        double[] ex = Engine.EXTRA.get(c);
+        if (ex != null) {
+            // 2) Financiación: si casi todos están del mismo lado, pagas por estar ahí y suele girarse en contra
+            if (L && ex[0] > 0.00005) return "Demasiada gente en largo (financiación alta): pagas por mantenerla y suele girarse a la baja.";
+            if (!L && ex[0] < -0.00005) return "Demasiada gente en corto (financiación muy negativa): pagas por mantenerla y suele girarse al alza.";
+            // 3) Spread: si la diferencia entre comprar y vender es grande, el mercado está flojo
+            if (ex[1] > 0.001) return "Hay poca liquidez ahora mismo (mucha diferencia entre compra y venta).";
+        }
+        double[] d7 = s.d7.clone(); d7[d7.length - 1] = p; int n = d7.length;
+        double reach = Engine.reach(d7);
+        // 4) No perseguir velas: si la última vela de 90 min ya ha hecho un movimiento enorme, se espera
+        if (n > 2 && reach > 0 && Math.abs(d7[n - 1] - d7[n - 2]) > 1.5 * reach) return "El precio acaba de dar un tirón muy fuerte: entrar ahora es perseguirlo. Mejor esperar.";
+        // 5) ETH y SOL siguen a Bitcoin: no ir en contra de un BTC que se mueve fuerte
+        if (!c.equals("BTC")) {
+            Engine.Series b = series.get("BTC"); Double bp = prices.get("BTC");
+            if (b != null && bp != null) {
+                double[] e = b.d7.clone(); e[e.length - 1] = bp; int m = e.length;
+                double m6 = e[m - 1] / e[m - 5] - 1, m90 = e[m - 1] / e[m - 2] - 1;
+                if (L && (m6 < -0.015 || m90 < -0.008)) return "Bitcoin está cayendo fuerte y " + Engine.coinName(c) + " suele ir detrás: no es momento de largos.";
+                if (!L && (m6 > 0.015 || m90 > 0.008)) return "Bitcoin está subiendo fuerte y " + Engine.coinName(c) + " suele ir detrás: no es momento de cortos.";
+            }
+        }
+        return null;
+    }
+
+    /** Apunta la última señal descartada para enseñarla en la pantalla (una vez cada 30 min por moneda). */
+    private void skipNote(String c, Engine.Signal sg, String why, long now) throws Exception {
+        JSONObject f = new JSONObject(Store.str(this, "filt", "{}"));
+        JSONObject o = f.optJSONObject(c);
+        if (o != null && o.optString("why").equals(why) && now - o.optLong("t") < 30 * 60_000L) return;
+        JSONObject e = new JSONObject();
+        e.put("t", now); e.put("dir", sg.dir); e.put("id", sg.id); e.put("why", why);
+        f.put(c, e); Store.put(this, "filt", f.toString());
     }
 
     /** Prueba en papel y operaciones metidas: ¿ha tocado stop u objetivo? */

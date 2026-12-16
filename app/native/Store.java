@@ -29,5 +29,5 @@ public class Store {
     public static boolean bool(Context c, String k, boolean d) { return sp(c).getBoolean(k, d); }
     public static void putBool(Context c, String k, boolean v) { sp(c).edit().putBoolean(k, v).apply(); }
 
-    public static synchronized void reset(Context c) { sp(c).edit().remove("act").remove("log").apply(); }
+    public static synchronized void reset(Context c) { sp(c).edit().remove("act").remove("log").remove("filt").apply(); }
 }
