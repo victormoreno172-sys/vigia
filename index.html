@@ -371,8 +371,8 @@ label.t{display:inline-flex;gap:8px;align-items:center;font-size:15px;min-height
    <p class="sub" id="wakeMsg"></p>
    <p><button id="resetBtn" class="tb" type="button">↺ Reiniciar avisos e historial</button> <span class="sub" id="resetMsg"></span></p>
    <p class="sub">Para que los avisos lleguen con el móvil bloqueado, Vigía necesita permiso de notificaciones y no tener ahorro de batería.</p>
-   <h2 style="margin-top:18px">Prueba en papel</h2>
-   <p class="sub" style="margin:0 0 8px">Resultado de seguir todas las señales con tu dinero por operación, sin meterlo de verdad. Con comisiones estimadas. Funciona mientras la vigilancia está encendida.</p>
+   <h2 style="margin-top:18px" id="ppH">Historial de señales (prueba en papel)</h2>
+   <p id="ppP" class="sub" style="margin:0 0 8px">Resultado de seguir todas las señales con tu dinero por operación, sin meterlo de verdad. Con comisiones estimadas. Funciona mientras la vigilancia está encendida.</p>
    <div class="stats" id="stats"></div>
    <div class="log" id="log"><div class="sub">Todavía ninguno.</div></div>
   </div>
@@ -820,7 +820,7 @@ const settingsObj=()=>HALT?{onA:false,onB:false,onC:false,onD:false,onG:false,on
 function setGo(on){$("go").textContent=on?"■ Apagar":"▶ Encender";$("go").classList.toggle("on",!!on);$("bgline").textContent=on?"🟢 Vigilancia en segundo plano ENCENDIDA: te avisa aunque cierres la app o bloquees el móvil.":"⚪ Vigilancia APAGADA: no recibirás avisos. Pulsa Encender."}
 let pollErr="";window.addEventListener("error",e=>{$("diag").textContent="Error de pantalla: "+e.message});
 async function pollNative(){if(!NV){$("diag").textContent="Motor nativo: no encontrado (Capacitor "+(window.Capacitor?"sí":"no")+")";return}try{const r=await NV.state();NST=r;const a=JSON.parse(r.act||"{}");for(const k of Object.keys(ACT))delete ACT[k];Object.assign(ACT,a);NLOG=JSON.parse(r.log||"[]");setGo(r.wanted);$("batt").hidden=!!r.batteryFree||!r.wanted;try{const F=JSON.parse(r.filt||"{}"),f=F[VC];$("filt").hidden=!(f&&Date.now()-f.t<3*3600e3);if(f)$("filt").textContent="🚫 Señal descartada en "+VC+" ("+(f.dir==="long"?"largo":"corto")+", estrategia "+f.id+", hace "+Math.max(1,Math.round((Date.now()-f.t)/60000))+" min): "+f.why}catch(e){}
-$("diag").textContent="Motor: conectado · servicio "+(r.running?"en marcha":"parado")+(r.lastTick?" · última vuelta hace "+Math.round((Date.now()-r.lastTick)/1000)+" s":"");if(r.openCoin&&r.openCoin.startsWith("K:")){$("kcard").open=true;setTimeout(()=>$("kbox").scrollIntoView({behavior:"smooth"}),300)}else if(r.openCoin&&COINS[r.openCoin]&&r.openCoin!==VC)selectCoin(r.openCoin);renderAct();renderLog();try{renderK()}catch(e){}tabs()}catch(e){$("diag").textContent="Motor: error al leer estado: "+((e&&e.message)||e)}}
+$("diag").textContent="Motor: conectado · servicio "+(r.running?"en marcha":"parado")+(r.lastTick?" · última vuelta hace "+Math.round((Date.now()-r.lastTick)/1000)+" s":"");if(r.openCoin&&window.showTab)showTab("inicio");if(r.openCoin&&r.openCoin.startsWith("K:")){$("kcard").open=true;setTimeout(()=>$("kbox").scrollIntoView({behavior:"smooth"}),300)}else if(r.openCoin&&COINS[r.openCoin]&&r.openCoin!==VC)selectCoin(r.openCoin);renderAct();renderLog();try{renderK()}catch(e){}tabs()}catch(e){$("diag").textContent="Motor: error al leer estado: "+((e&&e.message)||e)}}
 $("go").addEventListener("click",async()=>{if(!NV){$("bgline").textContent="Esto solo funciona dentro de la app de Android.";return}$("bgline").textContent=(NST&&NST.wanted)?"Apagando…":"Encendiendo…";try{if(NST&&NST.wanted)await NV.stop();else await NV.start(settingsObj())}catch(e){$("bgline").textContent="⚠ Error al encender: "+((e&&e.message)||e)}setTimeout(pollNative,600)});
 for(const k of["lev","onA","onB","onC","onD","onG","onH","onI","onJ","onK"])$(k).addEventListener("change",()=>{showCards();if(NV)NV.settings(settingsObj()).catch(()=>{})});
 $("battBtn").addEventListener("click",()=>{if(NV)NV.battery()});
@@ -871,6 +871,58 @@ loadNota();
 $("haltOk").addEventListener("click",()=>{if(!confirm("¿Seguro? Solo si el analista ha revisado la cartera y te ha dicho que sigas."))return;LS.set("vb_haltAck",Date.now());LS.set("vb_peak",balNow());HALT=null;lastStake=null;updStake();renderLog()});
 if(NV)NV.settings(settingsObj()).catch(()=>{});setGo(false);pollNative();start();
 }
+</script>
+
+<nav id="tabbar" aria-label="Menú">
+ <button type="button" data-tab="inicio" aria-pressed="true"><span>🏠</span>Inicio</button>
+ <button type="button" data-tab="mercado"><span>📈</span>Mercado</button>
+ <button type="button" data-tab="estrategias"><span>🎯</span>Estrategias</button>
+ <button type="button" data-tab="informe"><span>📋</span>Informe</button>
+ <button type="button" data-tab="ajustes"><span>⚙️</span>Ajustes</button>
+</nav>
+<style>
+body{padding-bottom:76px}
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+#tabbar button{all:unset;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;padding:6px 0;min-height:48px;justify-content:center;color:var(--ink);opacity:.55;cursor:pointer;position:relative}
+#tabbar button span{font-size:21px;line-height:1}
+#tabbar button[aria-pressed="true"]{opacity:1}
+#tabbar button[aria-pressed="true"]::after{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:3px;background:var(--acc)}
+#tabbar button .badge{position:absolute;top:4px;right:calc(50% - 20px);background:var(--dn);color:#fff;border-radius:9px;font-size:10px;padding:1px 5px;font-style:normal}
+.tabpane{display:none}.tabpane.on{display:block}
+.tabpane>.wrap{padding-top:8px}
+#noSig{padding:22px 16px;text-align:center}
+</style>
+<script>
+// ---- menú de abajo: reparte las secciones en 5 pestañas
+(function(){const $=id=>document.getElementById(id),main=document.querySelector("main");
+ const mk=n=>{const d=document.createElement("div");d.className="tabpane";d.id="tab-"+n;const w=document.createElement("div");w.className="wrap";d.append(w);return d};
+ const P={inicio:mk("inicio"),mercado:mk("mercado"),estrategias:mk("estrategias"),informe:mk("informe"),ajustes:mk("ajustes")};
+ const hdr=document.querySelector("header");let at=hdr;for(const k in P){at.after(P[k]);at=P[k]}
+ const W=k=>P[k].querySelector(":scope>.wrap"),mv=(k,el)=>{if(el)W(k).append(el)};
+ // Inicio: señales (G/H/I y K), nota del analista y objetivo
+ const ns=document.createElement("div");ns.id="noSig";ns.innerHTML='<p style="font-size:18px;margin:0 0 6px">👀 Ahora no hay ninguna señal.</p><p class="sub" style="margin:0">Cuando salte una, te llegará una notificación con sonido y aquí verás exactamente qué meter.</p>';
+ mv("inicio",ns);P.inicio.insertBefore($("alert"),P.inicio.firstChild);mv("inicio",$("kbox"));mv("inicio",$("nota"));mv("inicio",$("meta"));
+ // Mercado: monedas, gráfico, lectura del mercado, niveles e indicadores
+ const pr0=$("price").closest(".row"),st0=$("status").closest(".row"),dg0=$("diag").closest(".row");mv("mercado",pr0);mv("mercado",st0);P.mercado.insertBefore($("coins"),P.mercado.firstChild);mv("mercado",document.querySelector("section.chartbox"));mv("mercado",$("read"));mv("mercado",main.querySelector(".cols"));
+ // Estrategias
+ mv("estrategias",main.querySelector(".strats"));const pr=[...main.querySelectorAll("p.sub")].find(p=>p.textContent.startsWith("Los precios de «Para que salte»"));mv("estrategias",pr);
+ // Informe: informe mensual + historial
+ mv("informe",$("rep"));mv("informe",$("ppH"));mv("informe",$("ppP"));mv("informe",$("stats"));mv("informe",$("log"));
+ // Ajustes: todo lo demás
+ const aj=$("bal").closest(".cols>div")||$("bal").closest("div").parentNode.parentNode;mv("ajustes",aj);mv("ajustes",$("gloss"));
+ const news=$("news");if(news)mv("ajustes",news.parentNode);mv("ajustes",document.querySelector("section.band"));
+ mv("ajustes",dg0);for(const s of [...document.querySelectorAll("body>section.wrap")])if(s.textContent.trim())mv("ajustes",s);
+ for(const el of [...main.children])if(!el.children.length&&!el.textContent.trim())el.remove();
+ main.hidden=!main.textContent.trim();document.querySelectorAll("body>section.wrap").forEach(s=>{if(!s.textContent.trim())s.remove()});
+ // navegación
+ const btns=[...document.querySelectorAll("#tabbar button")];
+ window.showTab=function(t){for(const k in P)P[k].classList.toggle("on",k===t);btns.forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===t));try{localStorage.setItem("vb_tab",t)}catch(e){}window.scrollTo(0,0);if(t==="mercado")setTimeout(()=>window.dispatchEvent(new Event("resize")),60)};
+ btns.forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+ let t0="inicio";try{t0=localStorage.getItem("vb_tab")||"inicio"}catch(e){}showTab(t0);
+ // aviso en Inicio cuando hay señal; ocultar «no hay señales» cuando las hay
+ setInterval(()=>{const a=$("alert"),hasA=a&&a.classList.contains("show")&&!a.classList.contains("off"),k=document.querySelectorAll("#klist .kbt").length>0||[...document.querySelectorAll("#klist .lv")].length>0;
+  ns.hidden=hasA||k;const b=btns[0];let bd=b.querySelector(".badge");if(hasA||k){if(!bd){bd=document.createElement("i");bd.className="badge";b.append(bd)}bd.textContent="!"}else if(bd)bd.remove()},1500);
+})();
 </script>
 </body>
 </html>
