@@ -1,0 +1,239 @@
+package com.bictor.vigia;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.net.Uri;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.PowerManager;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Servicio que vigila BTC, ETH y SOL con la app cerrada o el móvil bloqueado.
+ * Precio de los perpetuos de Kraken cada 20 s; velas y estrategias cada 5 min.
+ */
+public class VigiaService extends Service {
+    static final String CH_RUN = "vigilancia", CH_SIG = "senales_v1";
+    static final int ID_RUN = 1;
+    static volatile boolean running = false;
+    static volatile String lastLine = "";
+    static volatile long lastTick = 0;
+    static final Map<String, Double> prices = new HashMap<>();
+
+    private ScheduledExecutorService ex;
+    private PowerManager.WakeLock wl;
+    private final Map<String, Engine.Series> series = new HashMap<>();
+    private long lastCandles = 0;
+    private double fx = 1.07;
+    private static final Locale ES = new Locale("es", "ES");
+
+    public static void start(Context c) {
+        Intent i = new Intent(c, VigiaService.class);
+        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+    }
+    public static void stop(Context c) { c.stopService(new Intent(c, VigiaService.class)); }
+
+    @Override public IBinder onBind(Intent i) { return null; }
+
+    @Override public void onCreate() {
+        super.onCreate();
+        channels(this);
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        Notification n = ongoing("Arrancando…");
+        if (Build.VERSION.SDK_INT >= 34) startForeground(ID_RUN, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        else startForeground(ID_RUN, n);
+        Store.putBool(this, "running", true);
+        if (!running) {
+            running = true;
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vigia:watch");
+            wl.acquire();
+            ex = Executors.newSingleThreadScheduledExecutor();
+            ex.scheduleWithFixedDelay(this::tick, 0, 20, TimeUnit.SECONDS);
+        }
+        return START_STICKY;
+    }
+
+    @Override public void onDestroy() {
+        running = false;
+        if (ex != null) ex.shutdownNow();
+        if (wl != null && wl.isHeld()) wl.release();
+        super.onDestroy();
+    }
+
+    // ---------- ciclo ----------
+    private void tick() {
+        try {
+            long now = System.currentTimeMillis();
+            if (now - lastCandles > 5 * 60_000 || series.size() < Engine.COINS.length) {
+                fx = Engine.eurUsd();
+                for (String c : Engine.COINS) {
+                    try {
+                        double[] c15 = Engine.closes(Engine.spotPair(c), 15);
+                        double[] c240 = Engine.closes(Engine.spotPair(c), 240);
+                        series.put(c, Engine.build(c15, c240));
+                        Thread.sleep(400);
+                    } catch (Exception ignored) { }
+                }
+                if (series.size() == Engine.COINS.length) lastCandles = now;
+            }
+            double[] p = Engine.perpPrices();
+            StringBuilder line = new StringBuilder();
+            for (int k = 0; k < Engine.COINS.length; k++) {
+                String c = Engine.COINS[k];
+                if (p[k] > 0) prices.put(c, p[k]);
+                Double pc = prices.get(c);
+                if (pc == null) continue;
+                if (line.length() > 0) line.append(" · ");
+                line.append(c).append(' ').append(money(pc));
+                Engine.Series s = series.get(c);
+                if (s != null) check(c, s, pc, now);
+            }
+            track(now);
+            lastTick = now;
+            lastLine = line.toString();
+            nm().notify(ID_RUN, ongoing("Vigilando: " + lastLine));
+        } catch (Exception e) {
+            nm().notify(ID_RUN, ongoing("Sin conexión con Kraken, reintentando… " + lastLine));
+        }
+    }
+
+    private void check(String c, Engine.Series s, double p, long now) throws Exception {
+        JSONObject act = Store.act(this);
+        JSONObject ex = act.optJSONObject(c);
+        // caducidad de una señal pendiente
+        if (ex != null && ex.optString("st").equals("pending")) {
+            String why = null;
+            boolean L = ex.optString("dir").equals("long");
+            double ep = ex.optDouble("p"), st = ex.optDouble("stop");
+            if (now > ex.optLong("exp")) why = "Ha pasado su tiempo de validez.";
+            else if (Math.abs(p / ep - 1) > 0.005) why = "El precio se ha ido más de un 0,5 % de la entrada (ahora " + money(p) + ").";
+            else if (L ? p <= st : p >= st) why = "El precio ya ha llegado al stop.";
+            if (why != null) { ex.put("st", "expired"); ex.put("why", why); act.put(c, ex); Store.saveAct(this, act); }
+        }
+        Engine.Signal sg = Engine.analyze(c, s, p);
+        if (sg == null) return;
+        if (!Store.bool(this, "on" + sg.id, true)) return;
+        if (ex != null) {
+            String st = ex.optString("st");
+            if (st.equals("pending") || (st.equals("taken") && !ex.has("res"))) return;
+            if (ex.optString("id").equals(sg.id) && ex.optString("dir").equals(sg.dir) && now - ex.optLong("t") < 4 * 3600_000L) return;
+        }
+        // tamaño según el dinero por operación (en €) y el apalancamiento
+        double stake = Math.max(1, Store.num(this, "stake", 10));
+        int lev = (int) Math.max(1, Math.min(10, Math.round(Store.num(this, "lev", 3))));
+        double stakeUsd = stake * fx, notional = stakeUsd * lev;
+        double dist = Math.abs(p - sg.stop), sp = dist / p;
+        boolean L = sg.dir.equals("long");
+        double tp = L ? p + 2 * dist : p - 2 * dist, fee = notional * 0.001;
+        JSONObject snap = new JSONObject();
+        snap.put("coin", c); snap.put("id", sg.id); snap.put("dir", sg.dir); snap.put("p", p); snap.put("stop", sg.stop);
+        snap.put("tp", tp); snap.put("sp", sp); snap.put("q", notional / p); snap.put("notional", notional); snap.put("lev", lev);
+        snap.put("margin", stakeUsd); snap.put("stakeE", stake); snap.put("fee", fee); snap.put("win", notional * sp * 2);
+        snap.put("risk", notional * sp); snap.put("ok", sp < 0.8 / lev); snap.put("t", now);
+        snap.put("exp", now + (sg.id.equals("A") ? 90 : 60) * 60_000L); snap.put("st", "pending"); snap.put("cur", "USD"); snap.put("prod", "fut");
+        act.put(c, snap);
+        Store.saveAct(this, act);
+        JSONArray log = Store.log(this);
+        JSONObject e = new JSONObject();
+        e.put("coin", c); e.put("t", now); e.put("s", sg.dir); e.put("p", p); e.put("st", sg.stop); e.put("tp", tp);
+        e.put("r", notional * sp + fee); e.put("w", notional * sp * 2 - fee); e.put("id", sg.id); e.put("cur", "USD");
+        JSONArray nl = new JSONArray(); nl.put(e); for (int i = 0; i < log.length(); i++) nl.put(log.get(i));
+        Store.saveLog(this, nl);
+        Store.put(this, "openCoin", c);
+        String q = String.format(ES, "%." + Engine.qtyDecimals(c) + "f", notional / p);
+        String title = "🟡 " + Engine.coinName(c) + " · " + (L ? "COMPRA (Long)" : "VENDE (Short)") + " · estrategia " + sg.id;
+        String body = (L ? "Compra " : "Vende ") + q + " " + c + " a unos " + money(p) + "\nStop loss: " + money(sg.stop) + "\nTake profit: " + money(tp)
+                + "\nApalancamiento: x" + lev + " (pones " + fmt0(stake) + " €)\nVálida " + (sg.id.equals("A") ? 90 : 60) + " min, mientras el precio no se aleje más de un 0,5 %.";
+        alert((int) (now % 100000) + 10, title, body);
+    }
+
+    /** Prueba en papel y operaciones metidas: ¿ha tocado stop u objetivo? */
+    private void track(long now) throws Exception {
+        JSONArray log = Store.log(this);
+        boolean ch = false;
+        JSONObject act = Store.act(this);
+        for (int i = 0; i < log.length(); i++) {
+            JSONObject l = log.getJSONObject(i);
+            if (l.has("res")) continue;
+            Double p = prices.get(l.optString("coin", "BTC"));
+            if (p == null) continue;
+            boolean L = l.optString("s").equals("long");
+            String res = null;
+            if (L ? p <= l.optDouble("st") : p >= l.optDouble("st")) res = "stop";
+            else if (L ? p >= l.optDouble("tp") : p <= l.optDouble("tp")) res = "tp";
+            if (res == null) continue;
+            l.put("res", res); l.put("ct", now); ch = true;
+            JSONObject a = act.optJSONObject(l.optString("coin"));
+            if (a != null && a.optLong("t") == l.optLong("t") && a.optString("st").equals("taken")) {
+                a.put("res", res); act.put(l.optString("coin"), a); Store.saveAct(this, act);
+                alert((int) (now % 100000) + 50000, res.equals("tp") ? "✅ " + l.optString("coin") + ": objetivo alcanzado" : "❌ " + l.optString("coin") + ": ha saltado el stop",
+                        res.equals("tp") ? "Ganas unos " + money(l.optDouble("w")) + ". Comprueba en Kraken que se ha cerrado." : "Pierdes unos " + money(l.optDouble("r")) + ". Comprueba en Kraken que se ha cerrado.");
+            }
+        }
+        if (ch) Store.saveLog(this, log);
+    }
+
+    // ---------- notificaciones ----------
+    static void channels(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager m = c.getSystemService(NotificationManager.class);
+        NotificationChannel run = new NotificationChannel(CH_RUN, "Vigía encendido", NotificationManager.IMPORTANCE_LOW);
+        run.setDescription("Notificación fija mientras Vigía vigila");
+        m.createNotificationChannel(run);
+        NotificationChannel sig = new NotificationChannel(CH_SIG, "Señales", NotificationManager.IMPORTANCE_HIGH);
+        sig.setDescription("Avisos de entrada con sonido de caja registradora");
+        Uri snd = Uri.parse("android.resource://" + c.getPackageName() + "/raw/kaching");
+        sig.setSound(snd, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        sig.enableVibration(true);
+        sig.setVibrationPattern(new long[]{0, 400, 150, 400, 150, 600});
+        m.createNotificationChannel(sig);
+    }
+
+    private NotificationManager nm() { return (NotificationManager) getSystemService(NOTIFICATION_SERVICE); }
+
+    private PendingIntent openApp() {
+        Intent i = new Intent(this, MainActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private Notification ongoing(String text) {
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH_RUN) : new Notification.Builder(this);
+        return b.setContentTitle("Vigía está vigilando").setContentText(text).setSmallIcon(android.R.drawable.ic_menu_view)
+                .setOngoing(true).setContentIntent(openApp()).build();
+    }
+
+    void alert(int id, String title, String body) {
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH_SIG) : new Notification.Builder(this);
+        b.setContentTitle(title).setContentText(body.split("\n")[0]).setStyle(new Notification.BigTextStyle().bigText(body))
+                .setSmallIcon(android.R.drawable.ic_dialog_alert).setAutoCancel(true).setContentIntent(openApp())
+                .setCategory(Notification.CATEGORY_ALARM);
+        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_MAX).setSound(Uri.parse("android.resource://" + getPackageName() + "/raw/kaching"));
+        nm().notify(id, b.build());
+    }
+
+    static String money(double v) {
+        String f = Math.abs(v) >= 10000 ? "%,.0f" : "%,.2f";
+        return String.format(ES, f, v) + " $";
+    }
+    static String fmt0(double v) { return String.format(ES, v == Math.rint(v) ? "%.0f" : "%.2f", v); }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "vigia-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "App Android Vigía: vigila BTC, ETH y SOL en segundo plano y avisa con sonido.",
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}

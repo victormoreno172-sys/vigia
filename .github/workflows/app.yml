@@ -1,0 +1,75 @@
+name: App Android
+# Compila el APK de Vigía: pantalla (index.html) + motor nativo que vigila en segundo plano.
+# Se lanza solo con cada cambio de la app, o a mano desde la pestaña Actions.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["index.html", "app/**", ".github/workflows/app.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: app
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+
+      - name: Proyecto Android
+        run: |
+          cd app
+          mkdir -p www && cp ../index.html lc.js www/
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#1a1a19' --iconBackgroundColorDark '#1a1a19' --splashBackgroundColor '#1a1a19' --splashBackgroundColorDark '#1a1a19'
+          npx cap sync android
+          J=android/app/src/main/java/com/bictor/vigia
+          mkdir -p $J android/app/src/main/res/raw
+          cp native/*.java $J/
+          cp native/raw/kaching.wav android/app/src/main/res/raw/
+          python3 patch_manifest.py android/app/src/main/AndroidManifest.xml
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+
+      - name: Compilar
+        run: cd app/android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+
+      - name: Firmar
+        env:
+          CLAVE: ${{ secrets.APK_CLAVE }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$CLAVE" ]; then echo "::error::Falta el secreto APK_CLAVE (Settings > Secrets and variables > Actions)"; exit 1; fi
+          # La firma se crea una vez y se guarda cifrada con APK_CLAVE en la rama "firma":
+          # siempre la misma, para que cada versión nueva se instale encima sin borrar tus datos.
+          if git fetch -q origin firma 2>/dev/null && git show FETCH_HEAD:firma.jks.enc > firma.jks.enc 2>/dev/null && [ -s firma.jks.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -in firma.jks.enc -out firma.jks -pass env:CLAVE
+          else
+            keytool -genkeypair -keystore firma.jks -alias vigia -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$CLAVE" -keypass "$CLAVE" -dname "CN=Vigia, O=Bictorious, C=ES"
+            openssl enc -aes-256-cbc -pbkdf2 -salt -in firma.jks -out firma.jks.enc -pass env:CLAVE
+            mkdir rama && cp firma.jks.enc rama/ && cd rama && git init -q && git checkout -q -b firma
+            git config user.name bot && git config user.email bot@local
+            git add firma.jks.enc && git commit -qm "firma de la app (cifrada)"
+            git push -q "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" firma
+            cd ..
+          fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -p -f 4 app/android/app/build/outputs/apk/release/app-release-unsigned.apk alineada.apk
+          "$BT/apksigner" sign --ks firma.jks --ks-pass env:CLAVE --ks-key-alias vigia --key-pass env:CLAVE --out Vigia.apk alineada.apk
+          "$BT/apksigner" verify Vigia.apk && ls -la Vigia.apk
+          rm -f firma.jks
+
+      - name: Publicar la descarga
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view app >/dev/null 2>&1 || gh release create app --title "App Android" --notes "Vigía para Android." --prerelease
+          gh release upload app Vigia.apk --clobber
+          gh release edit app --notes "Vigía para Android · versión 1.${{ github.run_number }}. Descarga Vigia.apk e instálala (encima de la anterior, sin perder tus datos)."
