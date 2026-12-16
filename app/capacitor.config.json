@@ -2,10 +2,32 @@
   "appId": "com.bictor.vigia",
   "appName": "Vigía",
   "webDir": "www",
-  "android": { "backgroundColor": "#1a1a19" },
+  "android": {
+    "backgroundColor": "#1a1a19"
+  },
   "plugins": {
-    "CapacitorHttp": { "enabled": true },
-    "SplashScreen": { "launchShowDuration": 800, "launchAutoHide": true, "backgroundColor": "#1a1a19", "showSpinner": false, "androidScaleType": "CENTER_CROP" },
-    "StatusBar": { "overlaysWebView": false, "style": "DARK", "backgroundColor": "#1a1a19" }
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "launchAutoHide": true,
+      "backgroundColor": "#1a1a19",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    },
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "DARK",
+      "backgroundColor": "#1a1a19"
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "appReadyTimeout": 15000,
+      "resetWhenUpdate": true,
+      "autoDeleteFailed": true,
+      "autoDeletePrevious": true
+    }
   }
 }

@@ -25,6 +25,7 @@ jobs:
         run: |
           cd app
           mkdir -p www && cp ../index.html lc.js www/
+          echo "{\"build\":${{ github.run_number }},\"native\":$(cat native/VERSION)}" > www/build.json && cat www/build.json
           npm install --no-audit --no-fund
           npx cap add android
           npx capacitor-assets generate --android --iconBackgroundColor '#1a1a19' --iconBackgroundColorDark '#1a1a19' --splashBackgroundColor '#1a1a19' --splashBackgroundColorDark '#1a1a19'
@@ -83,6 +84,16 @@ jobs:
           cp app/descargar.html site/descargar/index.html
           echo "window.VER='versión 1.${{ github.run_number }}'" > site/descargar/version.js
           printf '<meta http-equiv="refresh" content="0;url=descargar/">' > site/index.html
+          # Actualizaciones en directo: la app baja sola la pantalla nueva al abrirse
+          mkdir -p site/app && cp app/www/index.html app/www/lc.js app/www/build.json site/app/
+          N=${{ github.run_number }} NV=$(cat app/native/VERSION) python3 - <<'PY'
+          import os,hashlib,json
+          base='https://victormoreno172-sys.github.io/vigia/app/';N=int(os.environ['N']);root='site/app';man=[]
+          for f in sorted(os.listdir(root)):
+              p=os.path.join(root,f);man.append({'file_name':f,'file_hash':hashlib.sha256(open(p,'rb').read()).hexdigest(),'download_url':base+f+'?v=%d'%N})
+          json.dump({'build':N,'native':int(os.environ['NV']),'manifest':man},open('site/ota.json','w'))
+          print(open('site/ota.json').read())
+          PY
           touch site/.nojekyll
           cd site && git init -q && git checkout -q -b gh-pages
           git config user.name bot && git config user.email bot@local

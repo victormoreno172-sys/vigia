@@ -47,8 +47,9 @@ h1{font-size:clamp(28px,6vw,44px)}
    <span id="trend" class="pill">tendencia: —</span>
   </div>
   <div class="row" id="batt" hidden style="font-weight:700">⚠ Quita el ahorro de batería a Vigía para que avise con el móvil bloqueado. <button id="battBtn" class="tb" type="button" style="min-height:36px">Quitarlo</button></div>
+  <div class="row" id="upd" hidden style="font-weight:700;background:var(--acc);color:#111;padding:8px 12px;border-radius:10px"></div>
   <div class="row" id="bgline" style="font-size:15px;font-weight:700"></div>
-  <div class="row sub" id="diag" style="font-size:13px"></div>
+  <div class="row sub" style="font-size:13px"><span id="diag"></span> <span id="ver" style="opacity:.7"></span></div>
   <div class="row sub"><span id="status"><span class="dot"></span>Cargando datos de Kraken…</span><span id="next"></span></div>
  </div>
 </header>
@@ -608,6 +609,24 @@ $("test").addEventListener("click",()=>{if(NV)NV.testSound();try{actx=actx||new 
 // ---- Claude: se hace en la web
 function askClaude(){}
 
+// ---- actualizaciones en directo (como en el juego): al abrir, baja la pantalla nueva sola
+const OTA_BASE="https://victormoreno172-sys.github.io/vigia/";
+const UPD=()=>{try{const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.CapacitorUpdater}catch(e){return null}};
+try{const U=UPD();if(U)U.notifyAppReady()}catch(e){}
+let LOCAL={build:0,native:0};
+async function otaCheck(){const U=UPD();
+ try{LOCAL=await (await fetch("build.json",{cache:"no-store"})).json()}catch(e){}
+ if(LOCAL.build)$("ver").textContent="Vigía 1."+LOCAL.build;
+ if(!U)return;
+ try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),6000);
+  const r=await fetch(OTA_BASE+"ota.json?t="+Date.now(),{cache:"no-store",signal:ctl.signal});clearTimeout(to);if(!r.ok)return;const o=await r.json();
+  if(!o.build||o.build<=(LOCAL.build||0))return;
+  if((o.native||0)>(LOCAL.native||0)){$("upd").hidden=false;$("upd").innerHTML='Hay una versión nueva que hay que instalar a mano. <a href="'+OTA_BASE+'descargar/" target="_blank" rel="noopener">Descargarla</a>';return}
+  $("upd").hidden=false;$("upd").textContent="Actualizando a la versión 1."+o.build+"…";
+  const b=await U.download({url:OTA_BASE+"app/index.html",version:String(o.build),manifest:o.manifest});
+  $("upd").textContent="¡Versión 1."+o.build+" lista! Reiniciando…";await sleep(900);await U.set({id:b.id})}
+ catch(e){$("upd").hidden=true}}
+otaCheck();
 setGo(false);pollNative();start();
 }
 </script>
