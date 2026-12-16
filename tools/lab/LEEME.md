@@ -19,3 +19,8 @@ Reglas del analista: no se cambia una estrategia por un mal mes (se juzga con 20
 - Resultado: Tortugas 55/20 solo largos en ORO/PLATA/COBRE ganan en los 3 periodos (+0,65 por operación) y RSI-2 de Connors en SP500/NASDAQ/DOW también (+0,11). PERO en los perpetuos de Kraken los largos pagan financiación (oro ≈16 %/año, plata ≈26 %, S&P ≈13 %): con ella, Tortugas en oro −0,31 y plata −0,10; Connors S&P +0,03, Nasdaq +0,08. Solo tendrían sentido con un producto sin financiación (ETF/ETC en un bróker), no en Kraken.
 
 - `gestion.py carpeta_larga` — estudio de la gestión de cada operación: rejilla stop × objetivo, stop a la entrada, cierre parcial, stop que persigue (Chandelier) y tiempo máximo. Resultado (16 dic 2026): G bien como está (2/6); H bien (1,5/3; cerrar la mitad a +1 baja el bache de −10,5 a −8 a cambio de algo menos de media); I mucho mejor con 2/8 que con 1/1.
+
+## Corto plazo (16 dic 2026)
+- `datos_largo.py carpeta MONEDAS 15m` baja 4 años de velas de 15 min (144.000 por moneda).
+- `inventar_corto.py carpeta salida.json` — buscador intradía (15 y 30 min) con condiciones de sesión (Asia/Londres/Nueva York), VWAP del día, máximo/mínimo de ayer y rango de las 2 primeras horas, entrada con orden límite.
+- Resultado: 18.816 combinaciones; 82 pasan años 1-2, 13 el año 3, 3 el año 4… y las 3 PIERDEN en las 10 monedas de control (−0,09 a −0,23; 1-2 de 10 en positivo). Conclusión: no hay ventaja de corto plazo con estas herramientas; una cartera «agresiva» de operaciones diarias perdería dinero. Repetir la búsqueda una vez al mes.
