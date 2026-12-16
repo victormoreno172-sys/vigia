@@ -73,3 +73,18 @@ jobs:
           gh release view app >/dev/null 2>&1 || gh release create app --title "App Android" --notes "Vigía para Android." --prerelease
           gh release upload app Vigia.apk --clobber
           gh release edit app --notes "Vigía para Android · versión 1.${{ github.run_number }}. Descarga Vigia.apk e instálala (encima de la anterior, sin perder tus datos)."
+
+      - name: Página de descarga (GitHub Pages)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p site/descargar
+          cp Vigia.apk site/descargar/
+          cp app/descargar.html site/descargar/index.html
+          echo "window.VER='versión 1.${{ github.run_number }}'" > site/descargar/version.js
+          printf '<meta http-equiv="refresh" content="0;url=descargar/">' > site/index.html
+          touch site/.nojekyll
+          cd site && git init -q && git checkout -q -b gh-pages
+          git config user.name bot && git config user.email bot@local
+          git add -A && git commit -qm "descarga 1.${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" gh-pages
