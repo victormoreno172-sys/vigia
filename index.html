@@ -263,6 +263,7 @@ h2{font-size:22px;margin:0 0 10px}
    <p class="desc">✅ Catálogo de 51 indicadores: lo más robusto. Ganó los 4 años en las monedas grandes y en las 10 de control. Entra cuando las líneas rápidas de Ichimoku se cruzan con el precio por encima (o por debajo) de la nube. Sin objetivo fijo: se cierra cuando la tendencia se da la vuelta (te aviso con «🔄 cierra la operación K»). Stop a 2,5 ATR. Riesgo 2 % por operación y como mucho 5 abiertas a la vez.</p>
    <div id="klist"><p class="sub">Ahora no hay ninguna señal K pendiente ni abierta.</p></div>
    <h4 style="margin:14px 0 6px">Cercanía a la señal K en cada moneda</h4>
+   <div id="kov" hidden style="position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--ink);overflow:auto;padding:12px 12px 90px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="kovT" style="font-size:16px"></b><button type="button" id="kovX" class="tb" style="font-size:18px;padding:6px 12px">✕</button></div><div id="kovC" style="height:58vh;margin:10px 0"></div><div id="kovI"></div></div>
    <div id="kcer"><p class="sub">Cargando las 13 monedas…</p></div>
    <p class="sub" style="margin:6px 0 0">La señal salta cuando, al cerrar una vela de 4 h, la línea rápida (Tenkan) cruza la lenta (Kijun) con el precio fuera de la nube. El % es lo cerca que está de cumplirse. Se actualiza cada 5 minutos.</p>
   </details>
@@ -610,7 +611,7 @@ function renderK(){const box=$("klist");if(!box)return;const on=$("onK").checked
 // ---- cercanía de K en las 13 monedas (mismas reglas que el motor: Ichimoku 9/26/52 en velas de 4 h de los perpetuos)
 const KC=["BTC","ETH","SOL","XRP","LTC","DOGE","ADA","DOT","NEAR","LINK","AVAX","BCH","XMR"],KD={};let kAt=0;
 async function loadKData(){if(Date.now()-kAt<5*60e3&&Object.keys(KD).length)return;kAt=Date.now();const now=Math.floor(Date.now()/1000);
- for(const c of KC){try{const j=await getJSON(`https://futures.kraken.com/api/charts/v1/trade/PF_${c==="BTC"?"XBT":c}USD/4h?from=${now-40*86400}&to=${now}`);
+ for(const c of KC){try{const j=await getJSON(`https://futures.kraken.com/api/charts/v1/trade/PF_${c==="BTC"?"XBT":c}USD/4h?from=${now-90*86400}&to=${now}`);
   KD[c]=(j.candles||[]).map(x=>({time:x.time/1000,open:+x.open,high:+x.high,low:+x.low,close:+x.close}))}catch(e){}await sleep(150)}
  renderKCer()}
 function kInfo(c){const k0=KD[c];if(!k0||k0.length<90)return null;const pu=USD[c]>0?USD[c]:k0.at(-1).close,k=k0.slice(0,-1).concat([{...k0.at(-1),close:pu,high:Math.max(k0.at(-1).high,pu),low:Math.min(k0.at(-1).low,pu)}]);
@@ -629,9 +630,54 @@ function kInfo(c){const k0=KD[c];if(!k0||k0.length<90)return null;const pu=USD[c
  return{c,dir,pct,txt}}
 function renderKCer(){const box=$("kcer");if(!box)return;const rows=KC.map(kInfo).filter(Boolean).sort((a,b)=>b.pct-a.pct);if(!rows.length)return;
  const open=new Set(Object.entries(ACT).filter(([k,s])=>k.startsWith("K:")&&s&&s.st==="taken"&&!s.res).map(([k])=>k.slice(2)));
- box.innerHTML=rows.map(r=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><b>${r.c} ${r.dir==="long"?"🟢 compra":"🔴 venta"}${open.has(r.c)?" · 📌 abierta":""}</b><span><b>${r.pct} %</b></span></div><div class="pb" style="margin:4px 0"><i style="width:${r.pct}%;${r.pct>=80?"background:var(--dn)":""}"></i></div><small class="sub">${esc(r.txt)}</small></div>`).join("");
+ box.innerHTML=rows.map(r=>`<div class="krow" data-c="${r.c}" role="button" tabindex="0" style="padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px"><b>${r.c} ${r.dir==="long"?"🟢 compra":"🔴 venta"}${open.has(r.c)?" · 📌 abierta":""}</b><span><b>${r.pct} %</b></span></div><div class="pb" style="margin:4px 0"><i style="width:${r.pct}%;${r.pct>=80?"background:var(--dn)":""}"></i></div><small class="sub">${esc(r.txt)} <b>Ver gráfico ›</b></small></div>`).join("");box.querySelectorAll(".krow").forEach(el=>el.onclick=()=>openK(el.dataset.c));
  const top=rows[0];if(top&&top.pct>=80){$("kn").textContent=$("kn").textContent.split(" · ")[0]+" · 🔥 "+top.c+" "+top.pct+" %"}}
 setInterval(()=>{try{if($("onK")&&$("onK").checked)loadKData().catch(()=>{});renderKCer()}catch(e){}},30000);setTimeout(()=>{try{loadKData()}catch(e){}},4000);
+// ---- gráfico detallado de K de una moneda, con lo que tiene que pasar
+let kch=null,kOpen=null;
+function ichiAll(k){const n=k.length,MX=(i,m)=>{let v=-1e99;for(let j=Math.max(0,i-m+1);j<=i;j++)v=Math.max(v,k[j].high);return v},MN=(i,m)=>{let v=1e99;for(let j=Math.max(0,i-m+1);j<=i;j++)v=Math.min(v,k[j].low);return v};
+ const tk=[],kj=[],sa=[],sb=[];for(let i=0;i<n;i++){tk[i]=(MX(i,9)+MN(i,9))/2;kj[i]=(MX(i,26)+MN(i,26))/2;sa[i]=(tk[i]+kj[i])/2;sb[i]=(MX(i,52)+MN(i,52))/2}return{tk,kj,sa,sb,MX,MN}}
+function openK(c){const k0=KD[c];if(!k0||k0.length<90)return;kOpen=c;const r=kInfo(c);const pu=USD[c]>0?USD[c]:k0.at(-1).close;
+ const k=k0.slice(0,-1).concat([{...k0.at(-1),close:pu,high:Math.max(k0.at(-1).high,pu),low:Math.min(k0.at(-1).low,pu)}]),n=k.length,i=n-1,I=ichiAll(k),atr=atrF(k)[i];
+ const cl=j=>j>=26?[Math.max(I.sa[j-26],I.sb[j-26]),Math.min(I.sa[j-26],I.sb[j-26])]:[NaN,NaN];const [top,bot]=cl(i),L=r.dir==="long";
+ const ov=$("kov");if(ov.parentNode!==document.body)document.body.append(ov);ov.hidden=false;document.body.style.overflow="hidden";$("kovT").textContent=`${c} · K Ichimoku 4 h · ${L?"🟢 próxima señal: compra":"🔴 próxima señal: venta"}`;
+ if(kch){kch.remove();kch=null}
+ const th=document.documentElement.dataset.theme,dk=th==="dark"||(th!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches),ink=dk?"#f2f2ee":"#111",dec=pu<1?5:pu<20?4:pu<1000?2:1;
+ kch=LC.createChart($("kovC"),{autoSize:true,layout:{background:{color:"transparent"},textColor:ink},grid:{vertLines:{visible:false},horzLines:{color:"rgba(128,128,128,.15)"}},rightPriceScale:{minimumWidth:70},crosshair:{mode:LC.CrosshairMode.Normal},localization:{locale:"es-ES",priceFormatter:x=>x.toLocaleString("es-ES",{minimumFractionDigits:dec,maximumFractionDigits:dec})+" $"},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:6},handleScale:{axisPressedMouseMove:true,pinch:true,mouseWheel:true},handleScroll:true});
+ const ser=(o)=>kch.addLineSeries(Object.assign({lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false},o));
+ const T=j=>k[j].time,step=14400;
+ const sA=ser({color:"rgba(11,160,80,.85)",lineWidth:1}),sB=ser({color:"rgba(210,50,40,.85)",lineWidth:1});
+ const A=[],B=[];for(let j=0;j<n;j++){const t=j+26<n?T(j+26):T(n-1)+(j+26-(n-1))*step;A.push({time:t,value:I.sa[j]});B.push({time:t,value:I.sb[j]})}
+ sA.setData(A.slice(51));sB.setData(B.slice(51));
+ const cd=kch.addCandlestickSeries({upColor:"#16a34a",downColor:"#dc2626",borderVisible:false,wickUpColor:"#16a34a",wickDownColor:"#dc2626",priceLineVisible:true});
+ cd.setData(k.map(x=>({time:x.time,open:x.open,high:x.high,low:x.low,close:x.close})));
+ ser({color:"#2f7bff"}).setData(k.map((x,j)=>({time:x.time,value:I.tk[j]})).slice(8));
+ ser({color:"#b4219a"}).setData(k.map((x,j)=>({time:x.time,value:I.kj[j]})).slice(25));
+ // señales K pasadas en el gráfico
+ const mk=[];for(let j=53;j<n;j++){const [t2,b2]=cl(j),up=I.tk[j]>I.kj[j]&&I.tk[j-1]<=I.kj[j-1],dn=I.tk[j]<I.kj[j]&&I.tk[j-1]>=I.kj[j-1];
+  if(up&&k[j].close>t2)mk.push({time:T(j),position:"belowBar",color:"#16a34a",shape:"arrowUp",text:j===i?"K ahora":"K compra"});
+  else if(dn&&k[j].close<b2)mk.push({time:T(j),position:"aboveBar",color:"#dc2626",shape:"arrowDown",text:j===i?"K ahora":"K venta"});}
+ cd.setMarkers(mk);
+ // lo que tiene que pasar
+ const W9=I.MX(i,9),w9=I.MN(i,9),W26=I.MX(i,26),w26=I.MN(i,26);let need=null;const fresh=L?(I.tk[i]>I.kj[i]&&I.tk[i-1]<=I.kj[i-1]):(I.tk[i]<I.kj[i]&&I.tk[i-1]>=I.kj[i-1]);
+ if(!fresh){for(let s=0;s<=800;s++){const x=L?pu+s*atr/40:pu-s*atr/40;if(x<=0)break;const t9=L?(Math.max(x,W9)+w9)/2:(W9+Math.min(x,w9))/2,t26=L?(Math.max(x,W26)+w26)/2:(W26+Math.min(x,w26))/2;if(L?t9>t26:t9<t26){need=x;break}}}
+ const okSide=L?pu>top:pu<bot,fmt=x=>x.toLocaleString("es-ES",{minimumFractionDigits:dec,maximumFractionDigits:dec})+" $";
+ if(!okSide&&isFinite(top))cd.createPriceLine({price:L?top:bot,color:"#e0a800",lineWidth:2,lineStyle:2,axisLabelVisible:true,title:L?"Cerrar ENCIMA de la nube":"Cerrar DEBAJO de la nube"});
+ if(need)cd.createPriceLine({price:need,color:"#2f7bff",lineWidth:2,lineStyle:2,axisLabelVisible:true,title:L?"Cruce si sube aquí":"Cruce si baja aquí"});
+ const trig=Math.max(...[need||0,(!okSide?(L?top:0):0)].filter(x=>x>0)),trigS=Math.min(...[need||1e99,(!okSide?(L?1e99:bot):1e99)]);
+ const both=L?(trig>0?trig:null):(trigS<1e99?trigS:null);
+ const left=Math.ceil((step-(Date.now()/1000%step))/60),hl=`${Math.floor(left/60)} h ${left%60} min`;
+ const li=(ok,t)=>`<li style="margin:4px 0">${ok?"✅":"⏳"} ${t}</li>`;
+ $("kovI").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>Cercanía ${r.pct} %</b><span class="sub">Precio ${fmt(pu)}</span></div><div class="pb" style="margin:6px 0 10px"><i style="width:${r.pct}%;${r.pct>=80?"background:var(--dn)":""}"></i></div>
+ <b>Lo que tiene que pasar para la señal de ${L?"compra":"venta"}:</b><ul style="margin:6px 0;padding-left:4px;list-style:none">
+ ${li(fresh,fresh?"La línea azul (Tenkan) ya ha cruzado la morada (Kijun) en esta vela.":`La línea azul (Tenkan) tiene que cruzar ${L?"por encima":"por debajo"} de la morada (Kijun)${need?`: pasa si el precio ${L?"sube":"baja"} hasta <b>${fmt(need)}</b> (línea azul discontinua). También puede pasar solo con el tiempo, cuando salgan de la cuenta los ${L?"mínimos":"máximos"} antiguos.`:`. Ahora mismo no basta con un solo ${L?"subidón":"desplome"} del precio: el cruce llegará con el paso de las velas, cuando el precio se mantenga ${L?"arriba":"abajo"} y salgan de la cuenta los ${L?"mínimos":"máximos"} de hace unos días.`}`)}
+ ${li(okSide,okSide?`El precio ya está ${L?"por encima":"por debajo"} de la nube.`:`El precio tiene que cerrar ${L?"por encima":"por debajo"} de la nube: <b>${fmt(L?top:bot)}</b> (línea amarilla discontinua).`)}
+ ${li(false,`Todo tiene que cumplirse <b>al cierre de una vela de 4 h</b>. La actual cierra en ${hl}.`)}</ul>
+ ${both?`<p style="margin:6px 0"><b>Nivel clave:</b> si el precio ${L?"sube por encima de":"baja por debajo de"} <b>${fmt(both)}</b> (${((both/pu-1)*100).toFixed(1).replace(".",",")} %) y la vela cierra ahí, salta la señal.</p>`:""}
+ <p class="sub" style="margin:8px 0 0">Nube: zona entre la línea verde y la roja (va 26 velas adelantada). Flechas «K»: señales K anteriores de esta moneda. Pellizca para hacer zoom.</p>`;
+ kch.timeScale().setVisibleLogicalRange({from:n-120,to:n+30})}
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="kovX")closeK()});
+function closeK(){$("kov").hidden=true;document.body.style.overflow="";kOpen=null;if(kch){kch.remove();kch=null}}
 function showCards(){for(const k of["A","B","C","D","G","H","I","J"]){const c=$("c"+k),o=$("on"+k);if(c&&o)c.hidden=!o.checked}}
 function pctOf(s){s.n=s.c.filter(x=>x[0]).length;const v=s.c.map(x=>x[0]?1:x[3]),mean=v.reduce((t,x)=>t+x,0)/v.length,mn=Math.min(...v);s.pct=s.n===s.c.length?100:Math.min(95,Math.round((mean+mn)/2*100));return s}
 function sizing(a,s){const stake=Math.max(1,+$("stake").value||10),L=Math.min(10,Math.max(1,Math.round(+$("lev").value||3)));const dist=Math.abs(a.p-s.stop),sp=dist/a.p;const stakeC=stake*(CUR==="USD"&&fx?fx:1);const notional=stakeC*L;const tp=s.dir==="short"?a.p-2*dist:a.p+2*dist;const fee=notional*(PROD==="fut"?0.0005*2:0.008*2+0.00025);const liq=sp>=0.8/L;return{sp,notional,lev:L,levK:L,margin:stakeC,stakeE:stake,btc:notional/a.p,tp,ml:L,risk:stake,ok:!liq,realRisk:notional*sp,win:notional*sp*2,fee}}
