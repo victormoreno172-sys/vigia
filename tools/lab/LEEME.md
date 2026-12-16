@@ -12,3 +12,8 @@ Cartera activa (estudio de 4 años): G corto tras calma 4 h (stop 2 ATR, objetiv
 - `fuera_muestra.py carpeta_larga XRP,LTC,...` — prueba la cartera en monedas que no se usaron para buscarla (descárgalas antes con datos_largo.py carpeta XRP,LTC,…).
 
 Reglas del analista: no se cambia una estrategia por un mal mes (se juzga con 20+ operaciones); una estrategia nueva entra solo si aprueba el examen completo; si una activa da negativo en 90 días con 20+ operaciones y también pierde en el año, se propone apagarla.
+
+## Otros mercados (dic 2026)
+- Datos: workflow «Datos de mercados» (cada lunes) baja historia diaria larga (Yahoo; Stooq bloquea a GitHub) a la rama `datos` (carpeta mercados/: ORO, PLATA, COBRE, SP500, NASDAQ, DOW, DAX, IBEX, EURUSD, GBPUSD, USDJPY, PETROLEO, GAS, BTC).
+- `otros.py carpeta_mercados` — clásicos con su salida propia en 2000-2009 / 2010-2017 / 2018-hoy.
+- Resultado: Tortugas 55/20 solo largos en ORO/PLATA/COBRE ganan en los 3 periodos (+0,65 por operación) y RSI-2 de Connors en SP500/NASDAQ/DOW también (+0,11). PERO en los perpetuos de Kraken los largos pagan financiación (oro ≈16 %/año, plata ≈26 %, S&P ≈13 %): con ella, Tortugas en oro −0,31 y plata −0,10; Connors S&P +0,03, Nasdaq +0,08. Solo tendrían sentido con un producto sin financiación (ETF/ETC en un bróker), no en Kraken.
