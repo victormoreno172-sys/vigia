@@ -79,7 +79,7 @@ public class Engine {
     static double[] col(double[][] k, int j) { double[] o = new double[k.length]; for (int i = 0; i < k.length; i++) o[i] = k[i][j]; return o; }
 
     /** Señal de C o D sobre la última vela CERRADA: stop a 1,5 ATR y objetivo a 3 ATR (2 veces lo arriesgado). candle = hora de esa vela. */
-    public static class Fixed { public String id, dir; public double stop, tp; public long candle; }
+    public static class Fixed { public String id, dir; public double stop, tp; public long candle; public long holdMin; }
 
     /** C · ruptura tras compresión de Bollinger (velas de 1 h). Probada con un año de datos. */
     public static Fixed stratC(double[][] k, double p) {
@@ -125,9 +125,53 @@ public class Engine {
         return dir == null ? null : fixed("F", dir, p, atr[i], (long) k[i][0]);
     }
 
-    static Fixed fixed(String id, String dir, double p, double atr, long t) {
-        Fixed f = new Fixed(); f.id = id; f.dir = dir; f.candle = t; boolean L = dir.equals("long");
-        f.stop = L ? p - 1.5 * atr : p + 1.5 * atr; f.tp = L ? p + 3 * atr : p - 3 * atr; return f;
+    static Fixed fixed(String id, String dir, double p, double atr, long t) { return fixed(id, dir, p, atr, t, 1.5, 3, 0); }
+    static Fixed fixed(String id, String dir, double p, double atr, long t, double slm, double tpm, long holdMin) {
+        Fixed f = new Fixed(); f.id = id; f.dir = dir; f.candle = t; f.holdMin = holdMin; boolean L = dir.equals("long");
+        f.stop = L ? p - slm * atr : p + slm * atr; f.tp = L ? p + tpm * atr : p - tpm * atr; return f;
+    }
+
+    // ===== Cartera nueva (estudio de 4 años, dic 2022 – dic 2026; gana los 4 años en conjunto) =====
+    static double[] bwF(double[] c) { int n = c.length; double[] e = emaF(c, 20), bw = new double[n];
+        for (int i = 0; i < n; i++) { int a = Math.max(0, i - 19); double mu = 0; for (int j = a; j <= i; j++) mu += c[j]; mu /= (i - a + 1);
+            double q = 0; for (int j = a; j <= i; j++) q += (c[j] - mu) * (c[j] - mu); bw[i] = 4 * Math.sqrt(q / (i - a + 1)) / e[i]; } return bw; }
+    static boolean calm(double[] bw, int i) { double mn = Double.MAX_VALUE; for (int j = Math.max(0, i - 119); j <= i; j++) mn = Math.min(mn, bw[j]); return bw[i] < mn * 1.1; }
+    static double quant(double[] x, int from, int to, double q) { double[] a = java.util.Arrays.copyOfRange(x, from, to); java.util.Arrays.sort(a);
+        double pos = q * (a.length - 1); int lo = (int) Math.floor(pos); int hi = Math.min(a.length - 1, lo + 1); return a[lo] + (a[hi] - a[lo]) * (pos - lo); }
+
+    /** G · corto tras calma (4 h): volatilidad en el 20 % más bajo de los últimos ~4 meses y bandas de Bollinger en mínimo. Stop 2 ATR, objetivo 6 ATR, máx. 5 días. */
+    public static Fixed stratG(double[][] k, double p) {
+        int n = k.length; if (n < 720) return null;
+        double[] c = col(k, 4), atr = atrF(k), ap = new double[n]; for (int i = 0; i < n; i++) ap[i] = atr[i] / c[i];
+        int i = n - 1; if (!(ap[i] < quant(ap, i - 700, i, 0.2))) return null;
+        if (!calm(bwF(c), i)) return null;
+        return fixed("G", "short", p, atr[i], (long) k[i][0], 2, 6, 30 * 240);
+    }
+
+    /** H · corto tras caída brusca (1 h): la media 50 venía subiendo y el precio cae más de 2 ATR por debajo de la media 20. Stop 1,5 ATR, objetivo 3 ATR, máx. 48 h. */
+    public static Fixed stratH(double[][] k, double p) {
+        int n = k.length; if (n < 300) return null;
+        double[] c = col(k, 4), e50 = emaF(c, 50), e20 = emaF(c, 20), atr = atrF(k); int i = n - 1;
+        if (!(e50[i] - e50[i - 10] > 0 && (c[i] - e20[i]) / atr[i] < -2)) return null;
+        return fixed("H", "short", p, atr[i], (long) k[i][0], 1.5, 3, 48 * 60);
+    }
+
+    /** I · largo en ruptura de 100 velas de 4 h con vela grande (más de 2 ATR). Stop 1 ATR, objetivo 1 ATR, máx. 5 días. */
+    public static Fixed stratI(double[][] k, double p) {
+        int n = k.length; if (n < 300) return null;
+        double[] c = col(k, 4), atr = atrF(k); int i = n - 1; double mx = -Double.MAX_VALUE;
+        for (int j = i - 100; j < i; j++) mx = Math.max(mx, k[j][2]);
+        if (!(c[i] > mx && (k[i][2] - k[i][3]) > 2 * atr[i - 1])) return null;
+        return fixed("I", "long", p, atr[i], (long) k[i][0], 1, 1, 30 * 240);
+    }
+
+    /** J · largo tras calma (1 h) cuando Bitcoin sube más de un 2 % en 24 h. Stop 1,5 ATR, objetivo 3 ATR, máx. 48 h. */
+    public static Fixed stratJ(double[][] k, double[][] btc, double p) {
+        int n = k.length; if (n < 300 || btc == null || btc.length < 30) return null;
+        double[] c = col(k, 4), atr = atrF(k); int i = n - 1, m = btc.length - 1;
+        if (!calm(bwF(c), i)) return null;
+        if (!(btc[m][4] / btc[m - 24][4] - 1 > 0.02)) return null;
+        return fixed("J", "long", p, atr[i], (long) k[i][0], 1.5, 3, 48 * 60);
     }
 
     /** coin → {financiación por hora relativa, spread relativo, cambio 24 h %} */

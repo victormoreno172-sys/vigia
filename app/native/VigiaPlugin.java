@@ -32,8 +32,9 @@ public class VigiaPlugin extends Plugin {
         if (call.hasOption("bal")) Store.put(getContext(), "bal", String.valueOf(call.getDouble("bal", 100.0)));
         if (call.hasOption("riskPct")) Store.put(getContext(), "riskPct", String.valueOf(call.getDouble("riskPct", 1.0)));
         if (call.hasOption("brake")) Store.put(getContext(), "brake", String.valueOf(call.getDouble("brake", 1.0)));
-        if (call.hasOption("onC")) Store.putBool(getContext(), "onC", call.getBoolean("onC", true));
-        if (call.hasOption("onD")) Store.putBool(getContext(), "onD", call.getBoolean("onD", true));
+        for (String id : new String[]{"G", "H", "I", "J"}) if (call.hasOption("on" + id)) Store.putBool(getContext(), "on" + id, call.getBoolean("on" + id, true));
+        if (call.hasOption("onC")) Store.putBool(getContext(), "onC", call.getBoolean("onC", false));
+        if (call.hasOption("onD")) Store.putBool(getContext(), "onD", call.getBoolean("onD", false));
     }
 
     @PluginMethod public void settings(PluginCall call) { saveSettings(call); call.resolve(); }
