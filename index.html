@@ -389,13 +389,13 @@ function balNow(){const b=+$("bal").value||0,t0=LS.get("vb_balT",0),log=(typeof 
  for(const l of log){if(l.dec!=="taken"||!l.res||(l.ct||l.t)<t0)continue;const v=l.res==="time"?(l.pnl||0):l.res==="tp"?(l.w||0):l.beDone?-(l.fee||0):-(l.r||0);s+=(l.cur||"USD")==="USD"&&fx?v/fx:v}return b+s}
 let lastStake=null,HALT=null;
 // Riesgo: 1 % de la cuenta por operación. Freno: si la cuenta cae un 10 % desde su máximo, se arriesga la mitad hasta volver cerca del máximo.
-const RISK=1; // decisión de Bictor (16 dic 2026): fase de prueba al 1 % hasta 30 operaciones reales
-function brakeNow(bn){let pk=Math.max(LS.get("vb_peak",0),bn);LS.set("vb_peak",pk);let on=LS.get("vb_brake",false);if(!on&&bn<pk*0.9)on=true;if(on&&bn>=pk*0.95)on=false;LS.set("vb_brake",on);return{on,pk}}
+const RISK=3; // decisión de Bictor (16 dic 2026): 3 % por operación, dinero que puede permitirse perder
+function brakeNow(bn){let pk=Math.max(LS.get("vb_peak",0),bn);LS.set("vb_peak",pk);let on=LS.get("vb_brake",false);if(!on&&bn<pk*0.8)on=true;if(on&&bn>=pk*0.9)on=false;LS.set("vb_brake",on);return{on,pk}}
 // Reglas de parada (fijadas de antemano): 30 operaciones reales con media peor que −0,10, o la cuenta un 20 % por debajo de su máximo
 function haltCheck(bn){const pk=LS.get("vb_peak",bn),log=(typeof NV!=="undefined"&&NV)?NLOG:LS.get("vb_log_eur",[]);const t0=LS.get("vb_haltAck",0);
  const mine=log.filter(l=>l.dec==="taken"&&l.res&&(l.ct||l.t)>t0),rs=mine.map(tradeR),avg=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:0;
  if(mine.length>=30&&avg<-0.1)return`30 operaciones reales con una media de ${avg.toFixed(2).replace(".",",")} por operación (la regla es parar por debajo de −0,10).`;
- if(bn<pk*0.8)return`la cuenta está un ${Math.round((1-bn/pk)*100)} % por debajo de su máximo (la regla es parar al −20 %).`;return null}
+ if(bn<pk*0.65)return`la cuenta está un ${Math.round((1-bn/pk)*100)} % por debajo de su máximo (la regla es parar al −35 %).`;return null}
 function updMeta(bn){const goal=LS.get("vb_goal",250),b0=LS.get("vb_goal0",null)??(LS.set("vb_goal0",bn),bn),p=Math.max(0,Math.min(100,(bn-b0)/Math.max(goal-b0,1e-9)*100));
  $("metaB").style.width=p+"%";$("metaT").textContent=bn.toFixed(0)+" / "+goal+" €";
  if(bn>=goal){$("metaS").innerHTML="✅ <b>Objetivo conseguido.</b> Pasa la mitad a Trade Republic y díselo a Claude en el chat para arrancar el segundo frente (oro e índices sin financiación).";if(!LS.get("vb_goalHit",false)){LS.set("vb_goalHit",true);try{beep()}catch(e){}}}
@@ -403,7 +403,7 @@ function updMeta(bn){const goal=LS.get("vb_goal",250),b0=LS.get("vb_goal0",null)
 function updStake(){const bn=balNow(),pc=Math.min(100,Math.max(0.5,+$("pctA").value||10));
  try{updMeta(bn)}catch(e){}const st=Math.max(1,Math.round(bn*pc)/100);$("stake").value=st;const halt=haltCheck(bn);HALT=halt;$("halt").hidden=!halt;if(halt)$("haltT").textContent="🛑 Cartera parada: "+halt+" No llegarán señales hasta que el analista la revise. Escríbele a Claude en el chat.";const b=brakeNow(bn),rp=RISK*(b.on?0.5:1),risk=bn*rp/100;
  const e=n=>n.toFixed(2).replace(".",",")+" €";
- $("stakeInfo").innerHTML=`Tu cuenta ahora ≈ <b>${e(bn)}</b> → usas hasta <b>${e(st)}</b> de margen por operación. Vigía elige el tamaño y el apalancamiento (máx. x10) para que, si salta el stop, pierdas solo el <b>${String(rp).replace(".",",")} % de la cuenta (≈ ${e(risk)})</b>. Fase de prueba al 1 % hasta tener 30 operaciones reales; después el analista revisa los resultados.`+(b.on?` <b style="color:var(--dn)">🛑 Freno activado: la cuenta está más de un 10 % por debajo de su máximo (${e(b.pk)}). Se arriesga la mitad hasta volver cerca del máximo.</b>`:"");
+ $("stakeInfo").innerHTML=`Tu cuenta ahora ≈ <b>${e(bn)}</b> → usas hasta <b>${e(st)}</b> de margen por operación. Vigía elige el tamaño y el apalancamiento (máx. x10) para que, si salta el stop, pierdas solo el <b>${String(rp).replace(".",",")} % de la cuenta (≈ ${e(risk)})</b>. Riesgo al 3 % por decisión tuya (es dinero que te sobra). Una racha normal de 8 fallos son unos −22 %.`+(b.on?` <b style="color:var(--dn)">🛑 Freno activado: la cuenta está más de un 20 % por debajo de su máximo (${e(b.pk)}). Se arriesga la mitad hasta volver cerca del máximo.</b>`:"");
  const key=st+"|"+rp+"|"+Math.round(bn*100)+"|"+(HALT?1:0);if(lastStake!==key){lastStake=key;try{if(typeof NV!=="undefined"&&NV)NV.settings(settingsObj()).catch(()=>{})}catch(e){}}}
 for(const k of["onA","onB","onC","onD","onG","onH","onI","onJ"]){const v=LS.get("vb4_"+k,null);if(v!=null)$(k).checked=v;$(k).addEventListener("change",()=>LS.set("vb4_"+k,$(k).checked))}
 try{showCards()}catch(e){}
