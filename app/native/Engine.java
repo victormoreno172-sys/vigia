@@ -156,13 +156,13 @@ public class Engine {
         return fixed("H", "short", p, atr[i], (long) k[i][0], 1.5, 3, 48 * 60);
     }
 
-    /** I · largo en ruptura de 100 velas de 4 h con vela grande (más de 2 ATR). Stop 1 ATR, objetivo 1 ATR, máx. 5 días. */
+    /** I · largo en ruptura de 100 velas de 4 h con vela grande (más de 2 ATR). Stop 2 ATR, objetivo 8 ATR, máx. 5 días (estudio de gestión, dic 2026). */
     public static Fixed stratI(double[][] k, double p) {
         int n = k.length; if (n < 300) return null;
         double[] c = col(k, 4), atr = atrF(k); int i = n - 1; double mx = -Double.MAX_VALUE;
         for (int j = i - 100; j < i; j++) mx = Math.max(mx, k[j][2]);
         if (!(c[i] > mx && (k[i][2] - k[i][3]) > 2 * atr[i - 1])) return null;
-        return fixed("I", "long", p, atr[i], (long) k[i][0], 1, 1, 30 * 240);
+        return fixed("I", "long", p, atr[i], (long) k[i][0], 2, 8, 30 * 240);
     }
 
     /** J · largo tras calma (1 h) cuando Bitcoin sube más de un 2 % en 24 h. Stop 1,5 ATR, objetivo 3 ATR, máx. 48 h. */

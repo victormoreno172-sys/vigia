@@ -1,12 +1,11 @@
 {
  "fecha": "2026-12-16",
- "titular": "Prueba en 10 monedas nuevas: la ventaja no se confirma. Arrancamos en fase de prueba al 1 % con J apagada.",
- "nota": "He probado G, H, I y J en 10 monedas que la búsqueda no había visto (XRP, LTC, DOGE, ADA, DOT, NEAR, LINK, AVAX, BCH y XMR). Resultado: G +0,04 por operación, I −0,02, H −0,05 y J −0,20 (pierde los 4 años). La cartera funciona en BTC, ETH y SOL pero no se generaliza, así que su ventaja no está demostrada: puede ser propia de las tres grandes o, en parte, suerte de la búsqueda. Por eso arrancamos en fase de prueba: 1 % de riesgo por operación, J apagada y reglas de parada fijadas de antemano. Las 30 primeras operaciones reales dirán si sigue.",
+ "titular": "Estudio de la gestión de cada operación: I pasa a stop 2 ATR y objetivo 8 ATR; G y H se quedan como están.",
+ "nota": "He estudiado cómo gestionar cada operación: 35 combinaciones de stop y objetivo, mover el stop a la entrada, cerrar la mitad por el camino y un stop que persigue al precio. G (vender tras la calma) ya estaba en su mejor punto (stop 2, objetivo 6). H (vender la caída brusca) también; cerrar la mitad a mitad de camino suaviza el bache pero gana algo menos, así que se queda simple. I (comprar la ruptura) mejora mucho dejando correr la ganancia: con stop 2 ATR y objetivo 8 ATR gana +0,60 por operación en los 4 años (antes +0,18) y en las 10 monedas de control pasa de −0,02 a +0,14 (7 de 10 en positivo). Seguimos en fase de prueba al 1 %.",
  "decisiones": [
-  "Fase de prueba al 1 % de riesgo por operación (decisión de Bictor) hasta 30 operaciones reales.",
-  "J apagada (pierde en monedas nuevas). Siguen G, H e I en BTC, ETH y SOL.",
-  "Reglas de parada: 30 operaciones con media peor que −0,10 o la cuenta −20 % desde su máximo → la app para sola.",
-  "Si la orden límite no se ejecuta, pulsa «⌛ La orden límite no se ejecutó»."
+  "I cambia a stop 2 ATR y objetivo 8 ATR (instala la versión nueva de la app).",
+  "G y H sin cambios. El take profit es total: se cierra toda la operación de una vez.",
+  "Fase de prueba al 1 % hasta 30 operaciones reales; J apagada."
  ],
  "estrategias": {
   "G": {
@@ -70,7 +69,7 @@
   "I": {
    "nombre": "Ruptura de 100 velas con vela grande (4 h)",
    "estado": "activa",
-   "esperado": 0.17,
+   "esperado": 0.6,
    "d30": {
     "n": 0,
     "media": null,
