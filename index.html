@@ -882,12 +882,14 @@ async function otaCheck(){const U=UPD();
  try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),6000);
   const r=await fetch(OTA_BASE+"ota.json?t="+Date.now(),{cache:"no-store",signal:ctl.signal});clearTimeout(to);if(!r.ok)return;const o=await r.json();
   if(!o.build||o.build<=(LOCAL.build||0))return;
-  if((o.native||0)>(LOCAL.native||0)){$("upd").hidden=false;$("upd").innerHTML='Hay una versión nueva que hay que instalar a mano. <a href="'+OTA_BASE+'descargar/" target="_blank" rel="noopener">Descargarla</a>';return}
+  if((o.native||0)>(LOCAL.native||0)){LS.set("vb_nat",o.native)}
   $("upd").hidden=false;$("upd").textContent="Actualizando a la versión 1."+o.build+"…";
   const b=await U.download({url:OTA_BASE+"app/index.html",version:String(o.build),manifest:o.manifest});
   $("upd").textContent="¡Versión 1."+o.build+" lista! Reiniciando…";await sleep(900);await U.set({id:b.id})}
  catch(e){$("upd").hidden=true}}
 otaCheck();
+// si el motor del móvil es más antiguo que el publicado, la pantalla se actualiza igual, pero avisamos de instalar a mano
+setTimeout(()=>{try{const n=+(LS.get("vb_nat")||0);if(n>(LOCAL.native||0)){$("upd").hidden=false;$("upd").innerHTML='Hay un motor nuevo que hay que instalar a mano (sin él no llegan los avisos nuevos). <a href="'+OTA_BASE+'descargar/" target="_blank" rel="noopener">Descargarlo</a>'}}catch(e){}},3000);
 // nota diaria del analista (se publica cada mañana en la web; no hace falta actualizar la app)
 async function loadNota(){try{const j=await (await fetch(OTA_BASE+"informe.json?t="+Date.now(),{cache:"no-store"})).json();if(!j||!j.fecha)return;
  const d=new Date(j.fecha+"T09:00:00");$("notaF").textContent="📋 Nota del analista · "+d.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
