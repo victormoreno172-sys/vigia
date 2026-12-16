@@ -1,0 +1,222 @@
+"""Catálogo grande de indicadores y estrategias populares (libros, TradingView, estudios) con sus señales clásicas.
+Cada función recibe velas k (t,o,h,l,c,v) y devuelve (largos, cortos) al cierre de la vela."""
+import numpy as np
+import estrategias as E
+ema, sma, rsi, atr, prev, cu, cd, rmax, rmin, std = E.ema, E.sma, E.rsi, E.atr, E.prev, E.cross_up, E.cross_dn, E.rmax, E.rmin, E.std
+def lvl(x, v): return np.full_like(x, v, dtype=float)
+def wma(x, n):
+    n = int(n); w = np.arange(1, n + 1, dtype=float); o = np.full(len(x), np.nan)
+    from numpy.lib.stride_tricks import sliding_window_view as sw
+    if len(x) >= n: o[n - 1:] = sw(np.nan_to_num(x), n) @ w / w.sum()
+    return o
+def hull(x, n): return wma(2 * wma(x, n // 2) - wma(x, n), int(np.sqrt(n)))
+def kama(c, n=10, f=2, s=30):
+    o = np.copy(c).astype(float); fc, sc = 2 / (f + 1), 2 / (s + 1)
+    for i in range(n, len(c)):
+        ch = abs(c[i] - c[i - n]); vo = np.sum(np.abs(np.diff(c[i - n:i + 1]))); er = ch / vo if vo > 0 else 0
+        o[i] = o[i - 1] + (er * (fc - sc) + sc) ** 2 * (c[i] - o[i - 1])
+    return o
+def stoch(k, n=14, s=3):
+    lo, hi = rmin(k["l"], n), rmax(k["h"], n); kk = 100 * (k["c"] - lo) / np.maximum(hi - lo, 1e-12); return sma(kk, s), sma(sma(kk, s), 3)
+def cci(k, n=20):
+    tp = (k["h"] + k["l"] + k["c"]) / 3; m = sma(tp, n)
+    from numpy.lib.stride_tricks import sliding_window_view as sw
+    md = np.full(len(tp), np.nan); w = sw(tp, n); md[n - 1:] = np.mean(np.abs(w - w.mean(1, keepdims=True)), 1)
+    return (tp - m) / (0.015 * np.maximum(md, 1e-12))
+def mfi(k, n=14):
+    tp = (k["h"] + k["l"] + k["c"]) / 3; mf = tp * k["v"]; up = np.where(tp > prev(tp), mf, 0); dn = np.where(tp < prev(tp), mf, 0)
+    return 100 - 100 / (1 + sma(up, n) / np.maximum(sma(dn, n), 1e-12))
+def obv(k): return np.cumsum(np.sign(np.diff(k["c"], prepend=k["c"][0])) * k["v"])
+def cmf(k, n=20):
+    mfm = ((k["c"] - k["l"]) - (k["h"] - k["c"])) / np.maximum(k["h"] - k["l"], 1e-12); return sma(mfm * k["v"], n) / np.maximum(sma(k["v"], n), 1e-12)
+def macd(c, f=12, s=26, g=9): m = ema(c, f) - ema(c, s); sg = ema(m, g); return m, sg, m - sg
+def aroon(k, n=25):
+    from numpy.lib.stride_tricks import sliding_window_view as sw
+    up = np.full(len(k["c"]), np.nan); dn = up.copy()
+    up[n:] = 100 * sw(k["h"], n + 1).argmax(1) / n; dn[n:] = 100 * sw(k["l"], n + 1).argmin(1) / n; return up, dn
+def vortex(k, n=14):
+    vp = np.abs(k["h"] - prev(k["l"])); vm = np.abs(k["l"] - prev(k["h"])); tr = np.maximum(k["h"] - k["l"], np.maximum(np.abs(k["h"] - prev(k["c"])), np.abs(k["l"] - prev(k["c"]))))
+    s = lambda x: sma(np.nan_to_num(x), n) * n; return s(vp) / s(tr), s(vm) / s(tr)
+def wavetrend(k, n1=10, n2=21):
+    ap = (k["h"] + k["l"] + k["c"]) / 3; esa = ema(ap, n1); d = ema(np.abs(ap - esa), n1); ci = (ap - esa) / (0.015 * np.maximum(d, 1e-12)); w1 = ema(ci, n2); return w1, sma(w1, 4)
+def fisher(k, n=10):
+    hl = (k["h"] + k["l"]) / 2; lo, hi = rmin(hl, n), rmax(hl, n); v = np.zeros(len(hl)); f = np.zeros(len(hl))
+    for i in range(n, len(hl)):
+        x = 0.66 * ((hl[i] - lo[i]) / max(hi[i] - lo[i], 1e-12) - 0.5) + 0.67 * v[i - 1]; x = min(max(x, -0.999), 0.999); v[i] = x
+        f[i] = 0.5 * np.log((1 + x) / (1 - x)) + 0.5 * f[i - 1]
+    return f, prev(f)
+def laguerre(c, g=0.5):
+    L0 = L1 = L2 = L3 = 0.0; o = np.zeros(len(c))
+    for i in range(len(c)):
+        a0 = L0; a1 = L1; a2 = L2
+        L0 = (1 - g) * c[i] + g * L0; L1 = -g * L0 + a0 + g * L1; L2 = -g * L1 + a1 + g * L2; L3 = -g * L2 + a2 + g * L3
+        cu_ = max(L0 - L1, 0) + max(L1 - L2, 0) + max(L2 - L3, 0); cd_ = max(L1 - L0, 0) + max(L2 - L1, 0) + max(L3 - L2, 0)
+        o[i] = cu_ / (cu_ + cd_) if cu_ + cd_ else 0.5
+    return o
+def psar(k, a0=0.02, am=0.2):
+    h, l = k["h"], k["l"]; n = len(h); s = np.zeros(n); up = True; ep = h[0]; af = a0; s[0] = l[0]
+    for i in range(1, n):
+        s[i] = s[i - 1] + af * (ep - s[i - 1])
+        if up:
+            s[i] = min(s[i], l[i - 1], l[i - 2] if i > 1 else l[i - 1])
+            if l[i] < s[i]: up = False; s[i] = ep; ep = l[i]; af = a0
+            elif h[i] > ep: ep = h[i]; af = min(af + a0, am)
+        else:
+            s[i] = max(s[i], h[i - 1], h[i - 2] if i > 1 else h[i - 1])
+            if h[i] > s[i]: up = True; s[i] = ep; ep = h[i]; af = a0
+            elif l[i] < ep: ep = l[i]; af = min(af + a0, am)
+    return s
+def connors_rsi(c):
+    st = np.zeros(len(c))
+    for i in range(1, len(c)):
+        st[i] = (st[i - 1] + 1 if st[i - 1] >= 0 else 1) if c[i] > c[i - 1] else ((st[i - 1] - 1 if st[i - 1] <= 0 else -1) if c[i] < c[i - 1] else 0)
+    r = np.r_[0, np.diff(c) / c[:-1]]
+    from numpy.lib.stride_tricks import sliding_window_view as sw
+    pr = np.full(len(c), 50.0); w = sw(r, 101); pr[100:] = 100 * (w[:, :-1] < w[:, -1:]).mean(1)
+    return (rsi(c, 3) + rsi(st, 2) + pr) / 3
+def squeeze(k):
+    c = k["c"]; m = sma(c, 20); sd = std(c, 20); a = atr(k, 20); ins = (m + 2 * sd < m + 1.5 * a) & (m - 2 * sd > m - 1.5 * a)
+    mid = (rmax(k["h"], 20) + rmin(k["l"], 20)) / 2; val = c - (mid + m) / 2; return ins, val
+def stc(c, f=23, s=50, n=10):
+    m = ema(c, f) - ema(c, s)
+    def st(x):
+        lo, hi = rmin(x, n), rmax(x, n); return ema(100 * (x - lo) / np.maximum(hi - lo, 1e-12), 3)
+    return st(st(m))
+C = {}
+def reg(n):
+    def d(f): C[n] = f; return f
+    return d
+# ---- tendencia
+for a, b in ((10, 30), (20, 50), (50, 200)):
+    C[f"Cruce de medias simples {a}/{b}"] = (lambda a, b: lambda k: (cu(sma(k["c"], a), sma(k["c"], b)), cd(sma(k["c"], a), sma(k["c"], b))))(a, b)
+    C[f"Cruce de medias exponenciales {a}/{b}"] = (lambda a, b: lambda k: (cu(ema(k["c"], a), ema(k["c"], b)), cd(ema(k["c"], a), ema(k["c"], b))))(a, b)
+@reg("Tres medias alineadas (8>21>55 al empezar)")
+def f(k):
+    c = k["c"]; a, b, d = ema(c, 8), ema(c, 21), ema(c, 55); up = (a > b) & (b > d); dn = (a < b) & (b < d); return up & ~prev(up).astype(bool), dn & ~prev(dn).astype(bool)
+@reg("Hull MA 55 cambia de pendiente")
+def f(k): h = hull(k["c"], 55); s = h - prev(h); return cu(s, lvl(s, 0)), cd(s, lvl(s, 0))
+@reg("KAMA de Kaufman: el precio la cruza")
+def f(k): m = kama(k["c"]); return cu(k["c"], m), cd(k["c"], m)
+@reg("Parabolic SAR (Wilder) cambia de lado")
+def f(k): s = psar(k); return cu(k["c"], s), cd(k["c"], s)
+@reg("Ichimoku: cruce Tenkan/Kijun por encima/debajo de la nube")
+def f(k):
+    h, l, c = k["h"], k["l"], k["c"]; tk = (rmax(h, 9) + rmin(l, 9)) / 2; kj = (rmax(h, 26) + rmin(l, 26)) / 2
+    sa = prev((tk + kj) / 2, 26); sb = prev((rmax(h, 52) + rmin(l, 52)) / 2, 26)
+    return cu(tk, kj) & (c > np.fmax(sa, sb)), cd(tk, kj) & (c < np.fmin(sa, sb))
+@reg("Aroon 25: cruce arriba/abajo")
+def f(k): u, d = aroon(k); return cu(u, d) & (u > 70), cd(u, d) & (d > 70)
+@reg("Vortex 14: cruce VI+/VI−")
+def f(k): p, m = vortex(k); return cu(p, m), cd(p, m)
+@reg("MACD cruza su señal (lado de la tendencia)")
+def f(k): m, s, _ = macd(k["c"]); return cu(m, s) & (m < 0), cd(m, s) & (m > 0)
+@reg("MACD lento (24/52/18) cruza su señal")
+def f(k): m, s, _ = macd(k["c"], 24, 52, 18); return cu(m, s), cd(m, s)
+@reg("TRIX 15 cruza el cero")
+def f(k): t = ema(ema(ema(k["c"], 15), 15), 15); r = t / prev(t) - 1; return cu(r, lvl(r, 0)), cd(r, lvl(r, 0))
+@reg("Schaff Trend Cycle sale de 25/75")
+def f(k): s = stc(k["c"]); return cu(s, lvl(s, 25)), cd(s, lvl(s, 75))
+@reg("Impulso de Elder (EMA13 y MACD-hist suben a la vez, nuevo)")
+def f(k):
+    c = k["c"]; e = ema(c, 13); _, _, hst = macd(c); up = (e > prev(e)) & (hst > prev(hst)); dn = (e < prev(e)) & (hst < prev(hst))
+    return up & ~prev(up).astype(bool), dn & ~prev(dn).astype(bool)
+@reg("Pendiente de regresión de 50 velas cambia de signo")
+def f(k):
+    c = k["c"]; n = 50; x = np.arange(n) - (n - 1) / 2
+    from numpy.lib.stride_tricks import sliding_window_view as sw
+    sl = np.full(len(c), np.nan); sl[n - 1:] = sw(c, n) @ x / (x @ x); return cu(sl, lvl(sl, 0)), cd(sl, lvl(sl, 0))
+for d_ in (7, 14, 28, 56):
+    C[f"Momentum de series temporales {d_} días (signo de la rentabilidad)"] = (lambda d_: lambda k: (cu(k["c"] / prev(k["c"], d_ * k["bpd"]) - 1, np.zeros(len(k["c"]))), cd(k["c"] / prev(k["c"], d_ * k["bpd"]) - 1, np.zeros(len(k["c"])))))(d_)
+@reg("Voto de 10 indicadores de tendencia (≥8 de acuerdo, estilo CTREND)")
+def f(k):
+    c, h, l = k["c"], k["h"], k["l"]; m, s, _ = macd(c); u, d = aroon(k); p, mm = vortex(k); sar = psar(k)
+    votes = [np.sign(ema(c, 20) - ema(c, 50)), np.sign(sma(c, 50) - sma(c, 200)), np.sign(c - ema(c, 100)), np.sign(m - s), np.sign(m),
+             np.sign(u - d), np.sign(p - mm), np.sign(c - sar), np.sign(c / prev(c, 14 * k["bpd"]) - 1), np.sign(hull(c, 55) - prev(hull(c, 55)))]
+    v = np.nansum(votes, 0); return cu(v, lvl(v, 5.5)), cd(v, lvl(v, -5.5))
+# ---- osciladores
+@reg("RSI cruza 50")
+def f(k): r = rsi(k["c"], 14); return cu(r, lvl(r, 50)), cd(r, lvl(r, 50))
+@reg("RSI sale de 30/70 (vuelta)")
+def f(k): r = rsi(k["c"], 14); return cu(r, lvl(r, 30)), cd(r, lvl(r, 70))
+@reg("Estocástico 14,3: cruce en zona 20/80")
+def f(k): a, b = stoch(k); return cu(a, b) & (a < 20), cd(a, b) & (a > 80)
+@reg("RSI estocástico: cruce en zona 20/80")
+def f(k):
+    r = rsi(k["c"], 14); lo, hi = rmin(r, 14), rmax(r, 14); s = sma(100 * (r - lo) / np.maximum(hi - lo, 1e-12), 3); d = sma(s, 3)
+    return cu(s, d) & (s < 20), cd(s, d) & (s > 80)
+@reg("Williams %R sale de −80/−20")
+def f(k): lo, hi = rmin(k["l"], 14), rmax(k["h"], 14); w = -100 * (hi - k["c"]) / np.maximum(hi - lo, 1e-12); return cu(w, lvl(w, -80)), cd(w, lvl(w, -20))
+@reg("CCI 20 cruza ±100 (ruptura)")
+def f(k): x = cci(k); return cu(x, lvl(x, 100)), cd(x, lvl(x, -100))
+@reg("CCI 20 vuelve de ±100 (reversión)")
+def f(k): x = cci(k); return cu(x, lvl(x, -100)), cd(x, lvl(x, 100))
+@reg("MFI sale de 20/80")
+def f(k): x = mfi(k); return cu(x, lvl(x, 20)), cd(x, lvl(x, 80))
+@reg("Oscilador Último (Williams) sale de 30/70")
+def f(k):
+    c, h, l = k["c"], k["h"], k["l"]; bp = c - np.fmin(l, prev(c)); tr = np.fmax(h, prev(c)) - np.fmin(l, prev(c))
+    av = lambda n: sma(np.nan_to_num(bp), n) / np.maximum(sma(np.nan_to_num(tr), n), 1e-12); uo = 100 * (4 * av(7) + 2 * av(14) + av(28)) / 7
+    return cu(uo, lvl(uo, 30)), cd(uo, lvl(uo, 70))
+@reg("Awesome Oscillator cruza el cero")
+def f(k): m = (k["h"] + k["l"]) / 2; ao = sma(m, 5) - sma(m, 34); return cu(ao, lvl(ao, 0)), cd(ao, lvl(ao, 0))
+@reg("Transformada de Fisher cruza su señal en extremos")
+def f(k): a, b = fisher(k); return cu(a, b) & (a < -1.5), cd(a, b) & (a > 1.5)
+@reg("Connors RSI por debajo de 10 / encima de 90")
+def f(k): x = connors_rsi(k["c"]); return cu(x, lvl(x, 10)), cd(x, lvl(x, 90))
+@reg("RSI de Laguerre sale de 0,2/0,8")
+def f(k): x = laguerre(k["c"]); return cu(x, lvl(x, 0.2)), cd(x, lvl(x, 0.8))
+@reg("WaveTrend (LazyBear): cruce en sobreventa/sobrecompra")
+def f(k): a, b = wavetrend(k); return cu(a, b) & (a < -60), cd(a, b) & (a > 60)
+@reg("Squeeze Momentum (LazyBear): sale de la compresión")
+def f(k): ins, val = squeeze(k); rel = prev(ins).astype(bool) & ~ins; return rel & (val > 0), rel & (val < 0)
+@reg("Bollinger %B extremo y vuelta")
+def f(k): c = k["c"]; m = sma(c, 20); sd = std(c, 20); b = (c - m + 2 * sd) / np.maximum(4 * sd, 1e-12); return cu(b, lvl(b, 0)), cd(b, lvl(b, 1))
+@reg("Z-score de 50 velas por debajo de −2 / encima de +2 (vuelta)")
+def f(k): c = k["c"]; z = (c - sma(c, 50)) / np.maximum(std(c, 50), 1e-12); return cu(z, lvl(z, -2)), cd(z, lvl(z, 2))
+# ---- volumen
+@reg("OBV hace máximo de 20 con el precio")
+def f(k): o = obv(k); c = k["c"]; return (o > prev(rmax(o, 20))) & (c > prev(rmax(c, 20))), (o < prev(rmin(o, 20))) & (c < prev(rmin(c, 20)))
+@reg("Chaikin Money Flow cruza ±0,05")
+def f(k): x = cmf(k); return cu(x, lvl(x, 0.05)), cd(x, lvl(x, -0.05))
+@reg("Índice de fuerza de Elder (EMA13) cruza el cero con tendencia")
+def f(k): c = k["c"]; fi = ema((c - prev(c)) * k["v"], 13); e = ema(c, 50); return cu(fi, lvl(fi, 0)) & (c > e), cd(fi, lvl(fi, 0)) & (c < e)
+@reg("VWAP de 24 h: cruce")
+def f(k): n = k["bpd"]; vw = sma(k["c"] * k["v"], n) / np.maximum(sma(k["v"], n), 1e-12); return cu(k["c"], vw), cd(k["c"], vw)
+# ---- patrones de velas y niveles
+@reg("Puntos pivote clásicos: rompe R1/S1 del día anterior")
+def f(k):
+    t, h, l, c = k["t"], k["h"], k["l"], k["c"]; day = (t // 86400000).astype(np.int64); n = len(c); R1 = np.full(n, np.nan); S1 = R1.copy(); cur = -1; dh = dl = dc = np.nan; P = r1 = s1 = np.nan
+    for i in range(n):
+        if day[i] != cur:
+            if cur != -1: P = (dh + dl + dc) / 3; r1 = 2 * P - dl; s1 = 2 * P - dh
+            cur = day[i]; dh, dl = h[i], l[i]
+        dh = max(dh, h[i]); dl = min(dl, l[i]); dc = c[i]; R1[i], S1[i] = r1, s1
+    return cu(c, R1), cd(c, S1)
+@reg("Retroceso de Fibonacci 61,8 % en tendencia")
+def f(k):
+    c, h, l = k["c"], k["h"], k["l"]; hi, lo = rmax(h, 50), rmin(l, 50); e = ema(c, 200); f6 = hi - 0.618 * (hi - lo); f6s = lo + 0.618 * (hi - lo)
+    return (c > e) & (l <= f6) & (c > f6), (c < e) & (h >= f6s) & (c < f6s)
+@reg("Tres soldados blancos / tres cuervos negros")
+def f(k):
+    o, c = k["o"], k["c"]; g = c > o; r = c < o; up = g & prev(g).astype(bool) & prev(g, 2).astype(bool) & (c > prev(c)) & (prev(c) > prev(c, 2)); dn = r & prev(r).astype(bool) & prev(r, 2).astype(bool) & (c < prev(c)) & (prev(c) < prev(c, 2))
+    return up, dn
+@reg("Estrella de la mañana / de la tarde")
+def f(k):
+    o, c = k["o"], k["c"]; b = np.abs(c - o); big = b > sma(b, 20)
+    up = prev(big).astype(bool) & (prev(c) < prev(o)) & (prev(b) * 0.5 > b * 0) & (prev(b, 1) > 0) & (np.abs(prev(c) - prev(o)) > 0) & (prev(np.abs(c - o), 1) > 0) & (prev(np.abs(c - o)) < sma(b, 20) * 0.5) & (c > o) & (c > (prev(o, 2) + prev(c, 2)) / 2)
+    dn = (prev(np.abs(c - o)) < sma(b, 20) * 0.5) & (prev(c, 2) > prev(o, 2)) & (c < o) & (c < (prev(o, 2) + prev(c, 2)) / 2)
+    up = (prev(np.abs(c - o)) < sma(b, 20) * 0.5) & (prev(c, 2) < prev(o, 2)) & (c > o) & (c > (prev(o, 2) + prev(c, 2)) / 2)
+    return up, dn
+@reg("Vela envolvente exterior en extremo de 20 velas")
+def f(k):
+    o, h, l, c = k["o"], k["h"], k["l"], k["c"]; out = (h > prev(h)) & (l < prev(l))
+    return out & (c > prev(h)) & (prev(l) <= prev(rmin(l, 20))), out & (c < prev(l)) & (prev(h) >= prev(rmax(h, 20)))
+@reg("Apertura semanal: rompe el máximo/mínimo de la semana pasada")
+def f(k):
+    t, h, l, c = k["t"], k["h"], k["l"], k["c"]; wk = ((t // 86400000 + 3) // 7).astype(np.int64); n = len(c); PH = np.full(n, np.nan); PL = PH.copy(); cur = -1; wh = wl = ph = pl = np.nan
+    for i in range(n):
+        if wk[i] != cur:
+            if cur != -1: ph, pl = wh, wl
+            cur = wk[i]; wh, wl = h[i], l[i]
+        wh = max(wh, h[i]); wl = min(wl, l[i]); PH[i], PL[i] = ph, pl
+    return cu(c, PH), cd(c, PL)
