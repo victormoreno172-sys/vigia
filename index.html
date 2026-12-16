@@ -313,7 +313,7 @@ function levels(a,p){const k=3,pts=[];for(let i=k;i<a.length-k;i++){const w=a.sl
 function solveRsi(a,target){const p=a[a.length-1],f=x=>rsi(a.concat([x])).at(-1);let lo=p*0.7,hi=p*1.3;if(f(lo)>target||f(hi)<target)return null;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(f(m)<target)lo=m;else hi=m}return(lo+hi)/2}
 
 // ---- datos (Kraken directo)
-const NV=(()=>{const C=window.Capacitor;if(!C||!(C.isNativePlatform?C.isNativePlatform():C.getPlatform&&C.getPlatform()!=="web"))return null;try{return (C.Plugins&&C.Plugins.Vigia)||(C.registerPlugin&&C.registerPlugin("Vigia"))||null}catch(e){return null}})();
+var NST=null,NLOG=[];const NV=(()=>{const C=window.Capacitor;if(!C||!(C.isNativePlatform?C.isNativePlatform():C.getPlatform&&C.getPlatform()!=="web"))return null;try{return (C.Plugins&&C.Plugins.Vigia)||(C.registerPlugin&&C.registerPlugin("Vigia"))||null}catch(e){return null}})();
 const spotPair=(c,cur)=>(c==="BTC"?"XBT":c)+(cur||"USD");
 const perpSym=c=>"PF_"+(c==="BTC"?"XBT":c)+"USD";
 async function getJSON(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw{code:"http",message:"HTTP "+r.status};return typeof r.json==="function"?r.json():JSON.parse(await r.text())}
@@ -583,7 +583,7 @@ async function start(){try{actx=actx||new (window.AudioContext||window.webkitAud
 document.addEventListener("visibilitychange",()=>{if(document.hidden||!running)return;pollNative();if(Date.now()-fullAt>5*60e3){nextAt=Date.now()+300000;cycle().then(()=>livePrice())}else livePrice()});
 document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}},{once:true});
 // motor nativo (servicio en segundo plano)
-let NST=null,NLOG=[];
+
 const settingsObj=()=>({stake:+$("stake").value||10,lev:+$("lev").value||3,onA:$("onA").checked,onB:$("onB").checked});
 function setGo(on){$("go").textContent=on?"■ Apagar":"▶ Encender";$("go").classList.toggle("on",!!on);$("bgline").textContent=on?"🟢 Vigilancia en segundo plano ENCENDIDA: te avisa aunque cierres la app o bloquees el móvil.":"⚪ Vigilancia APAGADA: no recibirás avisos. Pulsa Encender."}
 let pollErr="";window.addEventListener("error",e=>{$("diag").textContent="Error de pantalla: "+e.message});
