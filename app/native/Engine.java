@@ -174,6 +174,55 @@ public class Engine {
         return fixed("J", "long", p, atr[i], (long) k[i][0], 1.5, 3, 48 * 60);
     }
 
+    // ===== K · Ichimoku 4 h en 13 monedas (catálogo de indicadores, dic 2026) =====
+    public static final String[] KCOINS = {"BTC", "ETH", "SOL", "XRP", "LTC", "DOGE", "ADA", "DOT", "NEAR", "LINK", "AVAX", "BCH", "XMR"};
+    public static String kname(String c) { switch (c) { case "BTC": return "Bitcoin"; case "ETH": return "Ethereum"; case "SOL": return "Solana"; case "XRP": return "XRP"; case "LTC": return "Litecoin"; case "DOGE": return "Dogecoin"; case "ADA": return "Cardano"; case "DOT": return "Polkadot"; case "NEAR": return "NEAR"; case "LINK": return "Chainlink"; case "AVAX": return "Avalanche"; case "BCH": return "Bitcoin Cash"; default: return "Monero"; } }
+    public static int kdec(double p) { return p >= 1000 ? 4 : p >= 100 ? 3 : p >= 10 ? 2 : p >= 1 ? 1 : 0; }
+
+    /** Velas de 4 h CERRADAS de los perpetuos de Kraken (unos 150 días). */
+    public static double[][] kCandles(String coin) throws Exception {
+        long now = System.currentTimeMillis() / 1000;
+        JSONArray a = new JSONObject(get("https://futures.kraken.com/api/charts/v1/trade/" + perp(coin) + "/4h?from=" + (now - 150L * 86400) + "&to=" + now)).getJSONArray("candles");
+        List<double[]> o = new ArrayList<>();
+        for (int i = 0; i < a.length(); i++) { JSONObject x = a.getJSONObject(i); double t = x.getDouble("time");
+            if (t + 4 * 3600_000.0 > System.currentTimeMillis()) continue; // vela aún abierta
+            o.add(new double[]{t / 1000, Double.parseDouble(x.getString("open")), Double.parseDouble(x.getString("high")), Double.parseDouble(x.getString("low")), Double.parseDouble(x.getString("close"))}); }
+        return o.toArray(new double[0][]);
+    }
+
+    /** Precio de todos los perpetuos que se piden. */
+    public static java.util.Map<String, Double> perpAll(String[] coins) throws Exception {
+        JSONArray t = new JSONObject(get("https://futures.kraken.com/derivatives/api/v3/tickers")).getJSONArray("tickers");
+        java.util.Map<String, Double> m = new java.util.HashMap<>();
+        for (int i = 0; i < t.length(); i++) { JSONObject o = t.getJSONObject(i);
+            for (String c : coins) if (perp(c).equals(o.optString("symbol"))) m.put(c, o.optDouble("last", o.optDouble("markPrice", 0))); }
+        return m;
+    }
+
+    /** Dirección de la señal Ichimoku en la última vela cerrada: +1 compra, −1 venta, 0 nada.
+     *  Compra: la Tenkan (9) cruza por encima de la Kijun (26) con el precio sobre la nube. Venta: al revés. */
+    public static int kDir(double[][] k) {
+        int n = k.length; if (n < 90) return 0; int i = n - 1;
+        double tk = (mx(k, i, 9) + mn(k, i, 9)) / 2, kj = (mx(k, i, 26) + mn(k, i, 26)) / 2;
+        double tkp = (mx(k, i - 1, 9) + mn(k, i - 1, 9)) / 2, kjp = (mx(k, i - 1, 26) + mn(k, i - 1, 26)) / 2;
+        int j = i - 26; // la nube de hoy se calculó hace 26 velas
+        double sa = ((mx(k, j, 9) + mn(k, j, 9)) / 2 + (mx(k, j, 26) + mn(k, j, 26)) / 2) / 2, sb = (mx(k, j, 52) + mn(k, j, 52)) / 2;
+        double c = k[i][4];
+        if (tk > kj && tkp <= kjp && c > Math.max(sa, sb)) return 1;
+        if (tk < kj && tkp >= kjp && c < Math.min(sa, sb)) return -1;
+        return 0;
+    }
+    static double mx(double[][] k, int i, int n) { double m = -Double.MAX_VALUE; for (int j = Math.max(0, i - n + 1); j <= i; j++) m = Math.max(m, k[j][2]); return m; }
+    static double mn(double[][] k, int i, int n) { double m = Double.MAX_VALUE; for (int j = Math.max(0, i - n + 1); j <= i; j++) m = Math.min(m, k[j][3]); return m; }
+
+    /** K: entrada con la señal de kDir, stop a 2,5 ATR y SIN objetivo: se sale con la señal contraria. */
+    public static Fixed stratK(double[][] k, double p) {
+        int d = kDir(k); if (d == 0) return null;
+        double[] atr = atrF(k); int i = k.length - 1;
+        Fixed f = new Fixed(); f.id = "K"; f.dir = d > 0 ? "long" : "short"; f.candle = (long) k[i][0]; f.holdMin = 0;
+        f.stop = d > 0 ? p - 2.5 * atr[i] : p + 2.5 * atr[i]; f.tp = 0; return f;
+    }
+
     /** coin → {financiación por hora relativa, spread relativo, cambio 24 h %} */
     public static final java.util.Map<String, double[]> EXTRA = new java.util.concurrent.ConcurrentHashMap<>();
 

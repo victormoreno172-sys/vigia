@@ -30,6 +30,8 @@ public class VigiaPlugin extends Plugin {
         if (call.hasOption("onA")) Store.putBool(getContext(), "onA", call.getBoolean("onA", true));
         if (call.hasOption("onB")) Store.putBool(getContext(), "onB", call.getBoolean("onB", false));
         if (call.hasOption("bal")) Store.put(getContext(), "bal", String.valueOf(call.getDouble("bal", 100.0)));
+        if (call.hasOption("riskK")) Store.put(getContext(), "riskK", String.valueOf(call.getDouble("riskK", 2.0)));
+        if (call.hasOption("onK")) Store.putBool(getContext(), "onK", call.getBoolean("onK", true));
         if (call.hasOption("riskPct")) Store.put(getContext(), "riskPct", String.valueOf(call.getDouble("riskPct", 1.0)));
         if (call.hasOption("brake")) Store.put(getContext(), "brake", String.valueOf(call.getDouble("brake", 1.0)));
         for (String id : new String[]{"G", "H", "I", "J"}) if (call.hasOption("on" + id)) Store.putBool(getContext(), "on" + id, call.getBoolean("on" + id, true));
@@ -92,7 +94,7 @@ public class VigiaPlugin extends Plugin {
                     JSONArray log = Store.log(getContext());
                     for (int i = 0; i < log.length(); i++) {
                         JSONObject l = log.getJSONObject(i);
-                        if (l.optLong("t") == s.optLong("t") && l.optString("coin").equals(coin)) { l.put("dec", st); break; }
+                        if (l.optLong("t") == s.optLong("t") && l.optString("akey", l.optString("coin")).equals(coin)) { l.put("dec", st); break; }
                     }
                     Store.saveLog(getContext(), log);
                 }

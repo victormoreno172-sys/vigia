@@ -63,6 +63,28 @@ for sid, (name, fn, tf, slm, tpm, hold, estado, esp) in CART.items():
         x = [t for t in allt if t["t"] >= now - days * 86400e3 and not t["abierta"]]; r = [t["r"] for t in x]
         return {"n": len(r), "media": round(float(np.mean(r)), 3) if r else None, "acierto": round(float(np.mean([v > 0 for v in r])), 3) if r else None, "total": round(float(np.sum(r)), 2)}
     R[sid] = {"nombre": name, "estado": estado, "esperado": esp, "d30": win(30), "d90": win(90), "d365": win(365), "todo": win(3000)}
+# K · Ichimoku 4 h en 13 monedas (sale con la señal contraria, stop 2,5 ATR)
+import os
+try:
+    import catalogo as CAT
+    from examen_catalogo import sim_opp
+    KC = ["BTC", "ETH", "SOL", "XRP", "LTC", "DOGE", "ADA", "DOT", "NEAR", "LINK", "AVAX", "BCH", "XMR"]; kt = []
+    for c in KC:
+        if not os.path.exists(f"{D}/{c}_1h.json"): continue
+        a = agg(np.array(json.load(open(f"{D}/{c}_1h.json"))), 240)
+        k = {"t": a[:, 0], "o": a[:, 1], "h": a[:, 2], "l": a[:, 3], "c": a[:, 4], "v": a[:, 5], "tf": 240, "bpd": 6, "coin": c}
+        L, S = CAT.C["Ichimoku: cruce Tenkan/Kijun por encima/debajo de la nube"](k); sg = np.zeros(len(a), np.int64)
+        sg[np.nan_to_num(L).astype(bool)] = 1; sg[np.nan_to_num(S).astype(bool)] = -1
+        ti, rr = sim_opp(k["h"], k["l"], k["c"], E.atr(k), sg, 2.5)
+        for i, r in zip(ti, rr): kt.append({"t": int(k["t"][i]), "r": float(r), "abierta": False, "moneda": c})
+    allt = kt
+    def winK(days):
+        r = [t["r"] for t in allt if t["t"] >= now - days * 86400e3]
+        return {"n": len(r), "media": round(float(np.mean(r)), 3) if r else None, "acierto": round(float(np.mean([v > 0 for v in r])), 3) if r else None, "total": round(float(np.sum(r)), 2)}
+    R["K"] = {"nombre": "Ichimoku 4 h en %d monedas" % len(set(t["moneda"] for t in kt)), "estado": "activa", "esperado": 0.5, "d30": winK(30), "d90": winK(90), "d365": winK(365), "todo": winK(3000)}
+    cartera += [t for t in kt]
+except Exception as e:
+    print("K no calculada:", e)
 # cartera activa: riesgo 1 % por operación (aprox., sin solapes entre estrategias) → resultado y peor bache del último año
 cs = sorted([t for t in cartera if t["t"] >= now - 365 * 86400e3 and not t["abierta"]], key=lambda t: t["t"]); bal = 1.0; pk = 1.0; dd = 0.0
 for t in cs: bal *= 1 + 0.01 * t["r"]; pk = max(pk, bal); dd = min(dd, bal / pk - 1)

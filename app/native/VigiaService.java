@@ -39,6 +39,9 @@ public class VigiaService extends Service {
     private ScheduledExecutorService ex;
     private PowerManager.WakeLock wl;
     private final Map<String, Engine.Series> series = new HashMap<>();
+    private final Map<String, double[][]> kser = new HashMap<>();
+    static final Map<String, Integer> kdirNow = new HashMap<>();
+    private long lastK = 0;
     private long lastCandles = 0;
     private double fx = 1.07;
     private static final Locale ES = new Locale("es", "ES");
@@ -111,6 +114,18 @@ public class VigiaService extends Service {
                 line.append(c).append(' ').append(money(pc));
                 Engine.Series s = series.get(c);
                 if (s != null) check(c, s, pc, now);
+            }
+            // ---- K · Ichimoku 4 h en 13 monedas
+            if (Store.bool(this, "onK", true)) {
+                try {
+                    if (now - lastK > 5 * 60_000 || kser.size() < Engine.KCOINS.length) {
+                        for (String c : Engine.KCOINS) { try { double[][] k = Engine.kCandles(c); kser.put(c, k); kdirNow.put(c, Engine.kDir(k)); Thread.sleep(250); } catch (Exception ignored) { } }
+                        lastK = now;
+                    }
+                    Map<String, Double> all = Engine.perpAll(Engine.KCOINS);
+                    for (Map.Entry<String, Double> e : all.entrySet()) if (e.getValue() > 0) prices.put(e.getKey(), e.getValue());
+                    for (String c : Engine.KCOINS) { Double pc = prices.get(c); double[][] k = kser.get(c); if (pc != null && k != null) checkK(c, k, pc, now); }
+                } catch (Exception ignored) { }
             }
             track(now);
             lastTick = now;
@@ -219,6 +234,55 @@ public class VigiaService extends Service {
         alert((int) (now % 100000) + 10, title, body);
     }
 
+    /** K: una operación por moneda, máximo 5 abiertas a la vez (en la prueba en papel), riesgo propio (2 %). */
+    private void checkK(String c, double[][] k, double p, long now) throws Exception {
+        String key = "K:" + c;
+        JSONObject act = Store.act(this);
+        JSONObject ex = act.optJSONObject(key);
+        if (ex != null && ex.optString("st").equals("pending")) {
+            String why = null; boolean L0 = ex.optString("dir").equals("long");
+            if (now > ex.optLong("exp")) why = "Ha pasado su tiempo de validez.";
+            else if (Math.abs(p / ex.optDouble("p") - 1) > 0.005) why = "El precio se ha ido más de un 0,5 % de la entrada (ahora " + money(p) + ").";
+            else if (L0 ? p <= ex.optDouble("stop") : p >= ex.optDouble("stop")) why = "El precio ya ha llegado al stop.";
+            if (why != null) { ex.put("st", "expired"); ex.put("why", why); act.put(key, ex); Store.saveAct(this, act); }
+        }
+        if (!Store.bool(this, "onK", true)) return;
+        Engine.Fixed f = Engine.stratK(k, p);
+        if (f == null || Store.str(this, "cd_K" + c, "").equals("" + f.candle)) return;
+        Store.put(this, "cd_K" + c, "" + f.candle);
+        if (ex != null) { String st = ex.optString("st"); if (st.equals("pending") || (st.equals("taken") && !ex.has("res"))) return; }
+        Engine.Signal sg = new Engine.Signal(); sg.id = "K"; sg.dir = f.dir; sg.stop = f.stop;
+        JSONArray log0 = Store.log(this); int open = 0;
+        for (int i = 0; i < log0.length(); i++) { JSONObject l = log0.getJSONObject(i); if ("K".equals(l.optString("id")) && !l.has("res")) { if (l.optString("coin").equals(c)) return; open++; } }
+        if (open >= 5) { skipNote(c, sg, "Ya hay 5 operaciones K abiertas a la vez (es el máximo para no arriesgar de más si todo el mercado se gira).", now); return; }
+        String no = filter(c, sg, null, p, now, true);
+        if (no != null) { skipNote(c, sg, no, now); return; }
+        double stake = Math.max(1, Store.num(this, "stake", 10));
+        double bal = Math.max(stake, Store.num(this, "bal", stake * 5));
+        double riskPct = Store.num(this, "riskK", 2.0) * Store.num(this, "brake", 1.0);
+        double stakeUsd = stake * fx, dist = Math.abs(p - f.stop), sp = dist / p; boolean L = f.dir.equals("long");
+        double notional = bal * fx * riskPct / 100 / (sp + 0.0009);
+        int lev = (int) Math.max(1, Math.min(10, Math.ceil(notional / stakeUsd - 1e-9)));
+        if (notional > stakeUsd * lev) notional = stakeUsd * lev;
+        double margin = notional / lev, fee = notional * 0.0007;
+        JSONObject snap = new JSONObject();
+        snap.put("coin", c); snap.put("akey", key); snap.put("id", "K"); snap.put("dir", f.dir); snap.put("p", p); snap.put("stop", f.stop); snap.put("tp", 0); snap.put("noTp", true);
+        snap.put("sp", sp); snap.put("q", notional / p); snap.put("notional", notional); snap.put("lev", lev); snap.put("margin", margin); snap.put("stakeE", margin / fx);
+        snap.put("lim", p); snap.put("riskPct", riskPct); snap.put("balE", bal); snap.put("fee", fee); snap.put("risk", notional * sp); snap.put("win", 0); snap.put("rr", 0);
+        snap.put("stopWhy", "2,5 veces lo que se mueve una vela normal de 4 h (ATR)"); snap.put("tpWhy", "Sin objetivo fijo: se cierra cuando la tendencia se dé la vuelta (te aviso)");
+        snap.put("ok", sp < 0.8 / lev); snap.put("t", now); snap.put("exp", now + 120 * 60_000L); snap.put("st", "pending"); snap.put("cur", "USD"); snap.put("prod", "fut");
+        act.put(key, snap); Store.saveAct(this, act);
+        JSONArray log = Store.log(this); JSONObject e = new JSONObject();
+        e.put("coin", c); e.put("akey", key); e.put("t", now); e.put("s", f.dir); e.put("p", p); e.put("st", f.stop); e.put("tp", 0); e.put("noTp", true);
+        e.put("r", notional * sp + fee); e.put("w", 0); e.put("fee", fee); e.put("q", notional / p); e.put("id", "K"); e.put("cur", "USD");
+        JSONArray nl = new JSONArray(); nl.put(e); for (int i = 0; i < log.length(); i++) nl.put(log.get(i)); Store.saveLog(this, nl);
+        Store.put(this, "openCoin", key);
+        String q = String.format(Locale.US, "%." + Engine.kdec(p) + "f", notional / p).replace('.', ',');
+        alert((int) (now % 100000) + 30, "🟣 " + Engine.kname(c) + " · " + (L ? "COMPRA (Long)" : "VENDE (Short)") + " · K Ichimoku 4 h",
+                (L ? "Compra " : "Vende ") + q + " " + c + " con orden LÍMITE a " + money(p) + "\nStop loss: " + money(f.stop) + "\nSin objetivo fijo: te aviso cuando la tendencia se dé la vuelta para cerrarla."
+                        + "\nApalancamiento: x" + lev + " (margen " + fmt0(margin / fx) + " €) · si salta el stop pierdes ≈ " + String.format(ES, "%.1f", riskPct) + " % de la cuenta\nVálida 2 h.");
+    }
+
     static int valid(String id) { switch (id) { case "G": case "I": return 120; case "H": case "J": case "C": return 45; case "A": case "D": return 90; default: return 60; } }
 
     private String filter(String c, Engine.Signal sg, Engine.Series s, double p, long now, boolean tested) throws Exception {
@@ -277,16 +341,31 @@ public class VigiaService extends Service {
             Double p = prices.get(l.optString("coin", "BTC"));
             if (p == null) continue;
             boolean L = l.optString("s").equals("long");
+            String akey = l.optString("akey", l.optString("coin"));
             String res = null;
             if (L ? p <= l.optDouble("st") : p >= l.optDouble("st")) res = "stop";
-            else if (L ? p >= l.optDouble("tp") : p <= l.optDouble("tp")) res = "tp";
+            else if (!l.optBoolean("noTp") && (L ? p >= l.optDouble("tp") : p <= l.optDouble("tp"))) res = "tp";
+            if (res == null && "K".equals(l.optString("id"))) {
+                Integer kd = kdirNow.get(l.optString("coin"));
+                if (kd != null && kd == (L ? -1 : 1)) {
+                    double q = l.optDouble("q", 0), ep = l.optDouble("p"); double pnl = q * (L ? p - ep : ep - p) - l.optDouble("fee", 0);
+                    l.put("res", "signal"); l.put("ct", now); l.put("xp", p); l.put("pnl", pnl); ch = true;
+                    JSONObject a = act.optJSONObject(akey);
+                    if (a != null && a.optLong("t") == l.optLong("t") && a.optString("st").equals("taken")) {
+                        a.put("res", "signal"); act.put(akey, a); Store.saveAct(this, act);
+                        alert((int) (now % 100000) + 65000, "🔄 " + l.optString("coin") + ": cierra la operación K",
+                                "La tendencia se ha dado la vuelta. Ciérrala a mercado en Kraken (ahora " + money(p) + ", " + (pnl >= 0 ? "ganas" : "pierdes") + " unos " + money(Math.abs(pnl)) + ").");
+                    }
+                    continue;
+                }
+            }
             if (res == null && l.has("tEnd") && now >= l.optLong("tEnd")) {
                 double q = l.optDouble("q", 0), ep = l.optDouble("p");
                 double pnl = q * (L ? p - ep : ep - p) - l.optDouble("fee", 0);
                 l.put("res", "time"); l.put("ct", now); l.put("xp", p); l.put("pnl", pnl); ch = true;
-                JSONObject a = act.optJSONObject(l.optString("coin"));
+                JSONObject a = act.optJSONObject(akey);
                 if (a != null && a.optLong("t") == l.optLong("t") && a.optString("st").equals("taken")) {
-                    a.put("res", "time"); act.put(l.optString("coin"), a); Store.saveAct(this, act);
+                    a.put("res", "time"); act.put(akey, a); Store.saveAct(this, act);
                     alert((int) (now % 100000) + 60000, "⏱ " + l.optString("coin") + ": cierra la operación",
                             "Se acabó su tiempo sin tocar stop ni objetivo. Ciérrala a mercado en Kraken (ahora " + money(p) + ", " + (pnl >= 0 ? "ganas" : "pierdes") + " unos " + money(Math.abs(pnl)) + ").");
                 }
@@ -297,9 +376,9 @@ public class VigiaService extends Service {
                 if (l.has("be") && !l.optBoolean("beDone") && (L ? p >= l.optDouble("be") : p <= l.optDouble("be"))) {
                     double ns = L ? l.optDouble("p") * 1.001 : l.optDouble("p") * 0.999;
                     l.put("st", ns); l.put("beDone", true); l.put("r", 0); ch = true;
-                    JSONObject a = act.optJSONObject(l.optString("coin"));
+                    JSONObject a = act.optJSONObject(akey);
                     if (a != null && a.optLong("t") == l.optLong("t")) {
-                        a.put("stop", ns); a.put("beDone", true); act.put(l.optString("coin"), a); Store.saveAct(this, act);
+                        a.put("stop", ns); a.put("beDone", true); act.put(akey, a); Store.saveAct(this, act);
                         if (a.optString("st").equals("taken"))
                             alert((int) (now % 100000) + 70000, "🛡 " + l.optString("coin") + ": mueve el stop a la entrada",
                                     "Ya va a medio camino. Cambia el stop loss en Kraken a " + money(ns) + ": así, pase lo que pase, no pierdes.");
@@ -308,9 +387,9 @@ public class VigiaService extends Service {
                 continue;
             }
             l.put("res", res); l.put("ct", now); l.put("xp", p); ch = true;
-            JSONObject a = act.optJSONObject(l.optString("coin"));
+            JSONObject a = act.optJSONObject(akey);
             if (a != null && a.optLong("t") == l.optLong("t") && a.optString("st").equals("taken")) {
-                a.put("res", res); act.put(l.optString("coin"), a); Store.saveAct(this, act);
+                a.put("res", res); act.put(akey, a); Store.saveAct(this, act);
                 alert((int) (now % 100000) + 50000, res.equals("tp") ? "✅ " + l.optString("coin") + ": objetivo alcanzado" : l.optBoolean("beDone") ? "🛡 " + l.optString("coin") + ": cerrada en la entrada" : "❌ " + l.optString("coin") + ": ha saltado el stop",
                         res.equals("tp") ? "Ganas unos " + money(l.optDouble("w")) + ". Comprueba en Kraken que se ha cerrado." : (l.optBoolean("beDone") ? "Ni ganas ni pierdes (solo comisiones)." : "Pierdes unos " + money(l.optDouble("r")) + ".") + " Comprueba en Kraken que se ha cerrado.");
             }

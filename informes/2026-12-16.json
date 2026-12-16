@@ -1,11 +1,12 @@
 {
  "fecha": "2026-12-16",
- "titular": "Estudio de la gestión de cada operación: I pasa a stop 2 ATR y objetivo 8 ATR; G y H se quedan como están.",
- "nota": "He estudiado cómo gestionar cada operación: 35 combinaciones de stop y objetivo, mover el stop a la entrada, cerrar la mitad por el camino y un stop que persigue al precio. G (vender tras la calma) ya estaba en su mejor punto (stop 2, objetivo 6). H (vender la caída brusca) también; cerrar la mitad a mitad de camino suaviza el bache pero gana algo menos, así que se queda simple. I (comprar la ruptura) mejora mucho dejando correr la ganancia: con stop 2 ATR y objetivo 8 ATR gana +0,60 por operación en los 4 años (antes +0,18) y en las 10 monedas de control pasa de −0,02 a +0,14 (7 de 10 en positivo). Seguimos en fase de prueba al 1 %.",
+ "titular": "Catálogo de 51 indicadores: entra K (Ichimoku 4 h) en 13 monedas, la primera estrategia que gana también en las monedas de control.",
+ "nota": "He probado 51 indicadores y estrategias populares (medias, MACD, RSI, estocástico, Ichimoku, WaveTrend, Squeeze Momentum, OBV, Fibonacci, velas…) en velas de 1 h, 4 h y 1 día: 544 combinaciones con 4 años de datos y 10 monedas de control. Los osciladores para pillar giros no funcionan; seguir la tendencia y salir cuando se da la vuelta sí, como dicen los estudios académicos de momentum. La mejor es Ichimoku en 4 h: gana los 4 años en BTC, ETH y SOL y en las 10 monedas de control (10 de 10), y aguanta con otros ajustes. Entra como K en 13 monedas, con un 2 % de riesgo (decisión de Bictor) y un máximo de 5 operaciones abiertas. G, H e I siguen al 3 %.",
  "decisiones": [
-  "I cambia a stop 2 ATR y objetivo 8 ATR (instala la versión nueva de la app).",
-  "G y H sin cambios. El take profit es total: se cierra toda la operación de una vez.",
-  "Fase de prueba al 1 % hasta 30 operaciones reales; J apagada."
+  "Nueva estrategia K · Ichimoku 4 h en 13 monedas: 2 % de riesgo, máximo 5 abiertas, sin objetivo fijo (se cierra con el aviso «🔄»).",
+  "G, H e I siguen al 3 % en BTC, ETH y SOL.",
+  "Instala la versión nueva de la app (cambia el motor).",
+  "Freno al −20 % (medio riesgo) y parada al −35 %."
  ],
  "estrategias": {
   "G": {
@@ -77,22 +78,22 @@
     "total": 0.0
    },
    "d90": {
-    "n": 5,
-    "media": 0.979,
-    "acierto": 1.0,
-    "total": 4.89
+    "n": 4,
+    "media": -0.265,
+    "acierto": 0.25,
+    "total": -1.06
    },
    "d365": {
-    "n": 34,
-    "media": 0.201,
-    "acierto": 0.618,
-    "total": 6.85
+    "n": 25,
+    "media": 0.18,
+    "acierto": 0.32,
+    "total": 4.51
    },
    "todo": {
-    "n": 190,
-    "media": 0.179,
-    "acierto": 0.605,
-    "total": 33.96
+    "n": 135,
+    "media": 0.597,
+    "acierto": 0.452,
+    "total": 80.65
    }
   },
   "J": {
@@ -181,18 +182,40 @@
     "acierto": 0.34,
     "total": -3.24
    }
+  },
+  "K": {
+   "nombre": "Ichimoku 4 h en 13 monedas",
+   "estado": "activa",
+   "esperado": 0.5,
+   "d30": {
+    "n": 21,
+    "media": 0.371,
+    "acierto": 0.429,
+    "total": 7.79
+   },
+   "d90": {
+    "n": 59,
+    "media": 1.17,
+    "acierto": 0.441,
+    "total": 69.04
+   },
+   "d365": {
+    "n": 269,
+    "media": 0.414,
+    "acierto": 0.279,
+    "total": 111.44
+   },
+   "todo": {
+    "n": 976,
+    "media": 0.524,
+    "acierto": 0.295,
+    "total": 511.58
+   }
   }
  },
  "cartera_365": {
-  "operaciones": 169,
-  "resultado_pct": 93.0,
-  "peor_bache_pct": -11.8
- },
- "fuera_de_muestra": {
-  "monedas": "XRP, LTC, DOGE, ADA, DOT, NEAR, LINK, AVAX, BCH, XMR",
-  "G": 0.037,
-  "H": -0.054,
-  "I": -0.02,
-  "J": -0.196
+  "operaciones": 394,
+  "resultado_pct": 363.3,
+  "peor_bache_pct": -46.0
  }
 }
