@@ -339,6 +339,7 @@ label.t{display:inline-flex;gap:8px;align-items:center;font-size:15px;min-height
     <input id="lev" type="hidden" value="3">
    </div>
    <p class="sub" id="stakeInfo" style="margin:6px 0 10px"></p>
+   <div id="meta" style="margin:4px 0 12px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>🎯 Objetivo Trade Republic</b><span id="metaT"></span></div><div class="pb"><i id="metaB"></i></div><p class="sub" id="metaS" style="margin:4px 0 0"></p></div>
    <div class="tog" style="align-items:center"><span class="sub">Moneda</span><div class="seg" role="group" aria-label="Moneda"><button type="button" data-cur="EUR">Euros</button><button type="button" data-cur="USD">Dólares</button></div><span class="sub">Producto en Kraken</span><div class="seg" role="group" aria-label="Producto"><button type="button" data-prod="fut">Futuros</button><button type="button" data-prod="mar">Margen</button></div></div>
    <p class="sub" id="prodNote"></p>
    <div class="tog"><label><input type="checkbox" id="onG" checked> G · corto tras calma (4 h)</label><label><input type="checkbox" id="onH" checked> H · corto tras caída brusca (1 h)</label><label><input type="checkbox" id="onI" checked> I · ruptura de 100 velas (4 h)</label><label><input type="checkbox" id="onJ"> J · calma + Bitcoin fuerte (1 h)</label></div>
@@ -367,7 +368,7 @@ let timer=null,cd=null,nextAt=0,tick=0,running=false,last=null,actx=null,news=[]
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function resetData(){try{for(const k of Object.keys(localStorage)){if(/^vb_(act|log|last|mylines)/.test(k))localStorage.removeItem(k)}}catch(e){}}
 const EPOCH="2026-12-16-1813";if(LS.get("vb_epoch","")!==EPOCH){resetData();LS.set("vb_epoch",EPOCH)}
-for(const k of["bal","pctA"]){const v=LS.get("vb_"+k,null);if(v!=null)$(k).value=v;$(k).addEventListener("change",()=>{LS.set("vb_"+k,+$(k).value);if(k==="bal"){LS.set("vb_balT",Date.now());LS.set("vb_peak",+$(k).value);LS.set("vb_brake",false)}updStake()})}
+for(const k of["bal","pctA"]){const v=LS.get("vb_"+k,null);if(v!=null)$(k).value=v;$(k).addEventListener("change",()=>{LS.set("vb_"+k,+$(k).value);if(k==="bal"){LS.set("vb_balT",Date.now());LS.set("vb_peak",+$(k).value);LS.set("vb_brake",false);if(!LS.get("vb_goalHit",false))LS.set("vb_goal0",+$(k).value)}updStake()})}
 // Dinero por operación = % del saldo. El saldo se va ajustando solo con el resultado de las operaciones que metes.
 function balNow(){const b=+$("bal").value||0,t0=LS.get("vb_balT",0),log=(typeof NV!=="undefined"&&NV)?NLOG:LS.get("vb_log_eur",[]);let s=0;
  for(const l of log){if(l.dec!=="taken"||!l.res||(l.ct||l.t)<t0)continue;const v=l.res==="time"?(l.pnl||0):l.res==="tp"?(l.w||0):l.beDone?-(l.fee||0):-(l.r||0);s+=(l.cur||"USD")==="USD"&&fx?v/fx:v}return b+s}
@@ -380,8 +381,12 @@ function haltCheck(bn){const pk=LS.get("vb_peak",bn),log=(typeof NV!=="undefined
  const mine=log.filter(l=>l.dec==="taken"&&l.res&&(l.ct||l.t)>t0),rs=mine.map(tradeR),avg=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:0;
  if(mine.length>=30&&avg<-0.1)return`30 operaciones reales con una media de ${avg.toFixed(2).replace(".",",")} por operación (la regla es parar por debajo de −0,10).`;
  if(bn<pk*0.8)return`la cuenta está un ${Math.round((1-bn/pk)*100)} % por debajo de su máximo (la regla es parar al −20 %).`;return null}
+function updMeta(bn){const goal=LS.get("vb_goal",250),b0=LS.get("vb_goal0",null)??(LS.set("vb_goal0",bn),bn),p=Math.max(0,Math.min(100,(bn-b0)/Math.max(goal-b0,1e-9)*100));
+ $("metaB").style.width=p+"%";$("metaT").textContent=bn.toFixed(0)+" / "+goal+" €";
+ if(bn>=goal){$("metaS").innerHTML="✅ <b>Objetivo conseguido.</b> Pasa la mitad a Trade Republic y díselo a Claude en el chat para arrancar el segundo frente (oro e índices sin financiación).";if(!LS.get("vb_goalHit",false)){LS.set("vb_goalHit",true);try{beep()}catch(e){}}}
+ else $("metaS").textContent="Al llegar a "+goal+" € se pasa la mitad a Trade Republic para el segundo frente (oro e índices). Si metes dinero nuevo en Kraken, súmalo al saldo.";}
 function updStake(){const bn=balNow(),pc=Math.min(100,Math.max(0.5,+$("pctA").value||10));
- const st=Math.max(1,Math.round(bn*pc)/100);$("stake").value=st;const halt=haltCheck(bn);HALT=halt;$("halt").hidden=!halt;if(halt)$("haltT").textContent="🛑 Cartera parada: "+halt+" No llegarán señales hasta que el analista la revise. Escríbele a Claude en el chat.";const b=brakeNow(bn),rp=RISK*(b.on?0.5:1),risk=bn*rp/100;
+ try{updMeta(bn)}catch(e){}const st=Math.max(1,Math.round(bn*pc)/100);$("stake").value=st;const halt=haltCheck(bn);HALT=halt;$("halt").hidden=!halt;if(halt)$("haltT").textContent="🛑 Cartera parada: "+halt+" No llegarán señales hasta que el analista la revise. Escríbele a Claude en el chat.";const b=brakeNow(bn),rp=RISK*(b.on?0.5:1),risk=bn*rp/100;
  const e=n=>n.toFixed(2).replace(".",",")+" €";
  $("stakeInfo").innerHTML=`Tu cuenta ahora ≈ <b>${e(bn)}</b> → usas hasta <b>${e(st)}</b> de margen por operación. Vigía elige el tamaño y el apalancamiento (máx. x10) para que, si salta el stop, pierdas solo el <b>${String(rp).replace(".",",")} % de la cuenta (≈ ${e(risk)})</b>. Arrancamos al 0,5 % (fase de prueba) hasta tener 30 operaciones reales; después el analista decide si se sube al 1 %.`+(b.on?` <b style="color:var(--dn)">🛑 Freno activado: la cuenta está más de un 10 % por debajo de su máximo (${e(b.pk)}). Se arriesga la mitad hasta volver cerca del máximo.</b>`:"");
  const key=st+"|"+rp+"|"+Math.round(bn*100)+"|"+(HALT?1:0);if(lastStake!==key){lastStake=key;try{if(typeof NV!=="undefined"&&NV)NV.settings(settingsObj()).catch(()=>{})}catch(e){}}}
