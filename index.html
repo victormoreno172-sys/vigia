@@ -218,6 +218,13 @@ h2{font-size:22px;margin:0 0 10px}
  <p class="sub" style="margin-top:8px">Los precios de «Para que salte» son aproximados: se calculan para el siguiente punto de datos (unos 15 min en 24 h, hora y media en 7 días) y cambian en cada revisión.</p>
 
  <section class="rep" id="rep">
+  <div id="nota" hidden style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)">
+   <p class="sub" id="notaF" style="margin:0"></p>
+   <h2 id="notaT" style="margin:2px 0 8px;font-size:20px"></h2>
+   <p id="notaN" style="margin:0 0 8px"></p>
+   <ul id="notaD" style="margin:0 0 10px;padding-left:20px"></ul>
+   <div id="notaE"></div>
+  </div>
   <h2 id="repT">Informe del analista</h2>
   <p class="sub" id="repS">Resultados del mes de las señales de Vigía, comparados con lo que dio la prueba de un año.</p>
   <div class="rk" id="repK"></div>
@@ -734,6 +741,14 @@ async function otaCheck(){const U=UPD();
   $("upd").textContent="¡Versión 1."+o.build+" lista! Reiniciando…";await sleep(900);await U.set({id:b.id})}
  catch(e){$("upd").hidden=true}}
 otaCheck();
+// nota diaria del analista (se publica cada mañana en la web; no hace falta actualizar la app)
+async function loadNota(){try{const j=await (await fetch(OTA_BASE+"informe.json?t="+Date.now(),{cache:"no-store"})).json();if(!j||!j.fecha)return;
+ const d=new Date(j.fecha+"T09:00:00");$("notaF").textContent="📋 Nota del analista · "+d.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
+ $("notaT").textContent=j.titular||"";$("notaN").textContent=j.nota||"";$("notaD").innerHTML=(j.decisiones||[]).map(x=>"<li>"+esc(x)+"</li>").join("");
+ const E=j.estrategias||{},f=x=>x==null?"—":(x>=0?"+":"")+x.toFixed(2).replace(".",",");
+ $("notaE").innerHTML=Object.keys(E).length?`<table><thead><tr><th>Estrategia</th><th>30 días</th><th>90 días</th><th>1 año</th></tr></thead><tbody>${Object.entries(E).map(([k,v])=>`<tr><td><b>${esc(k)}</b> ${v.estado==="activa"?"":"<small>("+esc(v.estado)+")</small>"}</td><td>${f(v.d30&&v.d30.media)} <small>(${v.d30?v.d30.n:0})</small></td><td>${f(v.d90&&v.d90.media)} <small>(${v.d90?v.d90.n:0})</small></td><td>${f(v.d365&&v.d365.media)} <small>(${v.d365?v.d365.n:0})</small></td></tr>`).join("")}</tbody></table><p class="sub" style="margin:6px 0 0">Resultado de cada estrategia con datos reales de Kraken, por operación (entre paréntesis, cuántas). Esperado: C +0,27 · D +0,32.</p>`:"";
+ $("nota").hidden=false}catch(e){}}
+loadNota();
 if(NV)NV.settings(settingsObj()).catch(()=>{});setGo(false);pollNative();start();
 }
 </script>

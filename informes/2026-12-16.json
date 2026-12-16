@@ -1,0 +1,82 @@
+{
+ "fecha": "2026-12-16",
+ "titular": "Estudio de 32 estrategias de libros: solo C y D aguantan. Seguimos con ellas.",
+ "nota": "He pasado 32 estrategias clásicas (Tortugas, Ichimoku, Supertrend, RSI-2 de Connors, Wyckoff, Raschke, Crabel, financiación, estacionalidad…) por un año de datos de Kraken, con comisiones y con 4 meses reservados que no se usaron para elegir. Solo C aprueba todos los filtros; D también es sólida (gana en las tres monedas y en los meses reservados). Las demás pierden o dependen de la suerte. La IBS de 4 h queda en observación: va bien, pero en la simulación exacta de la app no es estable. C lleva un mes flojo (+0,01 por operación en 30 días): es normal y no se toca. D va muy bien.",
+ "decisiones": [
+  "Mantener C y D activas, sin cambios.",
+  "A y B siguen apagadas.",
+  "IBS (4 h) en observación: si mantiene resultados 2 meses más, se propone como E.",
+  "Mete todas las señales con el stop y el objetivo que marca la app."
+ ],
+ "estrategias": {
+  "C": {
+   "nombre": "Compresión de Bollinger y ruptura (estrategia C de Vigía)",
+   "estado": "activa",
+   "esperado": 0.27,
+   "d30": {
+    "n": 19,
+    "media": 0.008,
+    "acierto": 0.368,
+    "total": 0.15
+   },
+   "d90": {
+    "n": 43,
+    "media": 0.099,
+    "acierto": 0.419,
+    "total": 4.26
+   },
+   "d365": {
+    "n": 170,
+    "media": 0.24,
+    "acierto": 0.471,
+    "total": 40.86
+   }
+  },
+  "D": {
+   "nombre": "Retroceso en tendencia RSI 40/60 (estrategia D de Vigía)",
+   "estado": "activa",
+   "esperado": 0.32,
+   "d30": {
+    "n": 4,
+    "media": 1.97,
+    "acierto": 1.0,
+    "total": 7.88
+   },
+   "d90": {
+    "n": 14,
+    "media": 0.876,
+    "acierto": 0.643,
+    "total": 12.26
+   },
+   "d365": {
+    "n": 76,
+    "media": 0.37,
+    "acierto": 0.474,
+    "total": 28.16
+   }
+  },
+  "E": {
+   "nombre": "IBS: cierra en el 15 % bajo de la vela, con tendencia",
+   "estado": "observación",
+   "esperado": 0.1,
+   "d30": {
+    "n": 16,
+    "media": 0.744,
+    "acierto": 0.625,
+    "total": 11.9
+   },
+   "d90": {
+    "n": 59,
+    "media": 0.554,
+    "acierto": 0.542,
+    "total": 32.68
+   },
+   "d365": {
+    "n": 237,
+    "media": 0.184,
+    "acierto": 0.414,
+    "total": 43.55
+   }
+  }
+ }
+}

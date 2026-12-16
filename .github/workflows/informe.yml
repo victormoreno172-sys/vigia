@@ -1,0 +1,25 @@
+name: Informe del analista
+# Publica la nota diaria del analista (informes/ultimo.json) en la web, para que la app la enseñe sin actualizarse.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["informes/**"]
+permissions:
+  contents: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: gh-pages, path: site }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: src }
+      - name: Copiar el informe
+        run: |
+          cp src/informes/ultimo.json site/informe.json
+          cd site && git config user.name bot && git config user.email bot@local
+          git add informe.json && (git commit -qm "informe $(date +%F)" || true) && git push -q origin gh-pages

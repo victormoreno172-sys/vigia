@@ -104,6 +104,27 @@ public class Engine {
         return dir == null ? null : fixed("D", dir, p, atr[i], (long) k[i][0]);
     }
 
+    static double smaLast(double[] c, int n) { double t = 0; for (int i = c.length - n; i < c.length; i++) t += c[i]; return t / n; }
+
+    /** E · IBS (velas de 4 h): cierra en el 15 % más bajo de su vela estando sobre la media de 200 → compra; al revés → venta. */
+    public static Fixed stratE(double[][] k, double p) {
+        int n = k.length; if (n < 230) return null;
+        double[] c = col(k, 4), atr = atrF(k); int i = n - 1;
+        double rg = Math.max(k[i][2] - k[i][3], 1e-12), ibs = (c[i] - k[i][3]) / rg, m = smaLast(c, 200);
+        String dir = ibs < 0.15 && c[i] > m ? "long" : ibs > 0.85 && c[i] < m ? "short" : null;
+        return dir == null ? null : fixed("E", dir, p, atr[i], (long) k[i][0]);
+    }
+
+    /** F · vela interior rota (velas de 4 h) a favor de la EMA50. */
+    public static Fixed stratF(double[][] k, double p) {
+        int n = k.length; if (n < 230) return null;
+        double[] c = col(k, 4), e = emaF(c, 50), atr = atrF(k); int i = n - 1;
+        boolean inside = k[i - 1][2] < k[i - 2][2] && k[i - 1][3] > k[i - 2][3];
+        if (!inside) return null;
+        String dir = c[i] > k[i - 1][2] && c[i] > e[i] ? "long" : c[i] < k[i - 1][3] && c[i] < e[i] ? "short" : null;
+        return dir == null ? null : fixed("F", dir, p, atr[i], (long) k[i][0]);
+    }
+
     static Fixed fixed(String id, String dir, double p, double atr, long t) {
         Fixed f = new Fixed(); f.id = id; f.dir = dir; f.candle = t; boolean L = dir.equals("long");
         f.stop = L ? p - 1.5 * atr : p + 1.5 * atr; f.tp = L ? p + 3 * atr : p - 3 * atr; return f;

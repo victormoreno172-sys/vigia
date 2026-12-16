@@ -95,6 +95,7 @@ jobs:
           print(open('site/ota.json').read())
           PY
           touch site/.nojekyll
+          [ -f informes/ultimo.json ] && cp informes/ultimo.json site/informe.json || true
           cd site && git init -q && git checkout -q -b gh-pages
           git config user.name bot && git config user.email bot@local
           git add -A && git commit -qm "descarga 1.${{ github.run_number }}"
