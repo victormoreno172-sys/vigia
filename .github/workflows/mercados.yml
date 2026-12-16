@@ -1,0 +1,24 @@
+name: Datos de mercados
+# Descarga la historia diaria de oro, bolsa, divisas y materias primas (Stooq) para el laboratorio del analista
+# y la guarda en la rama «datos» (no toca la app). Cada lunes.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+permissions:
+  contents: write
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar
+        run: python3 tools/lab/mercados.py out/mercados
+      - name: Guardar en la rama datos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out && git init -q && git checkout -q -b datos
+          git config user.name bot && git config user.email bot@local
+          git add -A && git commit -qm "datos de mercados $(date +%F)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" datos
