@@ -149,6 +149,13 @@ main{padding:18px 0 34px}
 .tag:empty{display:none}.rvbar{height:6px;border-radius:6px;background:rgba(255,255,255,.18);margin:4px 0 6px;overflow:hidden}.rvbar i{display:block;height:100%;background:var(--acc);width:0}.tag{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--acc);color:#111;margin-left:4px}
 .strats{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
 .card{background:var(--pl2);border-radius:14px;padding:16px}
+details.card>summary{list-style:none;cursor:pointer;display:block}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary h3{display:flex;align-items:center;gap:8px}
+details.card>summary h3::before{content:"▸";font-size:14px;transition:transform .2s;display:inline-block}
+details.card[open]>summary h3::before{transform:rotate(90deg)}
+details.card>summary .pbt2{display:flex;justify-content:space-between;font-size:13px;opacity:.8;margin:0}
+details.card[open]>summary .pbt2 span:last-child{display:none}
 .card h3{font-size:22px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .score{font-size:15px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--bg)}
 .card.hot{outline:3px solid var(--acc)}
@@ -243,6 +250,14 @@ h2{font-size:22px;margin:0 0 10px}
    <div class="need"><h4>Para que salte</h4><ol id="nB"><li>Esperando datos</li></ol></div>
   </article>
  </div>
+ <script>
+ // Tarjetas de estrategia como desplegables: cerradas muestran solo el nombre y la barra de cercanía (0-100 %)
+ for(const a of [...document.querySelectorAll(".strats article.card")]){const id=a.id.slice(1),d=document.createElement("details");d.className="card";d.id=a.id;
+  const s=document.createElement("summary"),h3=a.querySelector("h3"),pb=a.querySelector(".pb"),pt=a.querySelector(".pbt");s.append(h3,pb);
+  const lab=document.createElement("p");lab.className="pbt2";lab.innerHTML='<span>Cercanía a la señal</span><span>Toca para ver qué falta</span>';s.append(lab);if(pt)pt.remove();
+  d.append(s,...a.childNodes);try{d.open=JSON.parse(localStorage.getItem("vb_open_"+id)||"false")}catch(e){}
+  d.addEventListener("toggle",()=>{try{localStorage.setItem("vb_open_"+id,JSON.stringify(d.open))}catch(e){}});a.replaceWith(d)}
+ </script>
  <p class="sub" style="margin-top:8px">Los precios de «Para que salte» son aproximados: se calculan para el siguiente punto de datos (unos 15 min en 24 h, hora y media en 7 días) y cambian en cada revisión.</p>
 
  <section class="rep" id="rep">
@@ -391,6 +406,7 @@ function updStake(){const bn=balNow(),pc=Math.min(100,Math.max(0.5,+$("pctA").va
  $("stakeInfo").innerHTML=`Tu cuenta ahora ≈ <b>${e(bn)}</b> → usas hasta <b>${e(st)}</b> de margen por operación. Vigía elige el tamaño y el apalancamiento (máx. x10) para que, si salta el stop, pierdas solo el <b>${String(rp).replace(".",",")} % de la cuenta (≈ ${e(risk)})</b>. Fase de prueba al 1 % hasta tener 30 operaciones reales; después el analista revisa los resultados.`+(b.on?` <b style="color:var(--dn)">🛑 Freno activado: la cuenta está más de un 10 % por debajo de su máximo (${e(b.pk)}). Se arriesga la mitad hasta volver cerca del máximo.</b>`:"");
  const key=st+"|"+rp+"|"+Math.round(bn*100)+"|"+(HALT?1:0);if(lastStake!==key){lastStake=key;try{if(typeof NV!=="undefined"&&NV)NV.settings(settingsObj()).catch(()=>{})}catch(e){}}}
 for(const k of["onA","onB","onC","onD","onG","onH","onI","onJ"]){const v=LS.get("vb4_"+k,null);if(v!=null)$(k).checked=v;$(k).addEventListener("change",()=>LS.set("vb4_"+k,$(k).checked))}
+try{showCards()}catch(e){}
 const layers=Object.assign({ma:true,lv:true,tr:true,rg:true,mk:true,vo:true},LS.get("vb_layers",{}));
 for(const c of document.querySelectorAll("[data-l]")){c.checked=layers[c.dataset.l]!==false;c.addEventListener("change",()=>{layers[c.dataset.l]=c.checked;LS.set("vb_layers",layers);paint()})}
 const COINS={BTC:{cg:"bitcoin",bw:6,dp:5,n:"Bitcoin"},ETH:{cg:"ethereum",bw:8,dp:4,n:"Ethereum"},SOL:{cg:"solana",bw:10,dp:2,n:"Solana"}},CL=Object.keys(COINS);let VC=LS.get("vb_coin","BTC");if(!COINS[VC])VC="BTC";const BASE={},USD={},AN={},PREV={};
@@ -571,6 +587,7 @@ function stratJUI(k60,btc60,pu,f){if(!k60||k60.length<300||!btc60)return null;co
   [strong,"Bitcoin sube más de un 2 % en 24 h",`Bitcoin en 24 h: ${pct(br*100)}.`,strong?1:clamp((br+0.02)/0.04)],
   [cm.ok&&strong,"Cierre de la vela de 1 h",`Cierra en ${min} min.`,cm.ok&&strong?1:0]],need:[],trig:[]};
  J.need.push("Cuando Bitcoin tira fuerte y esta moneda está quieta, suele ir detrás. Se compra con stop 1,5 ATR y objetivo 3 ATR (máx. 48 h).");return J}
+function showCards(){for(const k of["A","B","C","D","G","H","I","J"]){const c=$("c"+k),o=$("on"+k);if(c&&o)c.hidden=!o.checked}}
 function pctOf(s){s.n=s.c.filter(x=>x[0]).length;const v=s.c.map(x=>x[0]?1:x[3]),mean=v.reduce((t,x)=>t+x,0)/v.length,mn=Math.min(...v);s.pct=s.n===s.c.length?100:Math.min(95,Math.round((mean+mn)/2*100));return s}
 function sizing(a,s){const stake=Math.max(1,+$("stake").value||10),L=Math.min(10,Math.max(1,Math.round(+$("lev").value||3)));const dist=Math.abs(a.p-s.stop),sp=dist/a.p;const stakeC=stake*(CUR==="USD"&&fx?fx:1);const notional=stakeC*L;const tp=s.dir==="short"?a.p-2*dist:a.p+2*dist;const fee=notional*(PROD==="fut"?0.0005*2:0.008*2+0.00025);const liq=sp>=0.8/L;return{sp,notional,lev:L,levK:L,margin:stakeC,stakeE:stake,btc:notional/a.p,tp,ml:L,risk:stake,ok:!liq,realRisk:notional*sp,win:notional*sp*2,fee}}
 
@@ -578,7 +595,7 @@ function sizing(a,s){const stake=Math.max(1,+$("stake").value||10),L=Math.min(10
 function rules(id,s){$("r"+id).innerHTML=s.c.map(([ok,t,d,sc])=>`<li><b class="${ok?"ok":"no"}">${ok?"✓":"✗"}</b><span><strong>${esc(t)}</strong><small>${esc(d)}</small></span><em>${ok?"✓":Math.round(sc*100)+"%"}</em></li>`).join("");$("n"+id).innerHTML=s.need.map(t=>`<li>${t}</li>`).join("");$("s"+id).textContent=s.pct+"% · "+(s.dir==="long"?"largo":"corto");$("b"+id).style.width=s.pct+"%";$("c"+id).classList.toggle("hot",!!s.sig)}
 function render(a){last=a;$("price").textContent=fmt(a.p);const c=$("chg");c.textContent=pct(a.ch)+" 24 h";c.style.color=a.ch>=0?"var(--up)":"var(--dn)";
  const t=$("trend");t.textContent=a.trend==="up"?"tendencia: alcista":a.trend==="down"?"tendencia: bajista":"tendencia: lateral";t.style.color=a.trend==="up"?"var(--up)":a.trend==="down"?"var(--dn)":"var(--mute)";
- rules("A",a.A);rules("B",a.B);for(const k of["C","D","G","H","I","J"])if(a[k])rules(k,a[k]);const rd=a.read;$("rdV").textContent=rd.ver;$("rdT").textContent=rd.verT;$("rdE").textContent=rd.est;$("rdET").textContent=rd.estT;$("rdVo").textContent=rd.volT;$("rdVT").textContent=rd.volTxt;$("rdP").textContent=rd.posT;$("rdRv").textContent=rd.rev+"% · "+rd.revL;$("rdRvB").style.width=rd.rev+"%";$("rdRvT").textContent=rd.revTxt;
+ rules("A",a.A);rules("B",a.B);for(const k of["C","D","G","H","I","J"])if(a[k])rules(k,a[k]);showCards();const rd=a.read;$("rdV").textContent=rd.ver;$("rdT").textContent=rd.verT;$("rdE").textContent=rd.est;$("rdET").textContent=rd.estT;$("rdVo").textContent=rd.volT;$("rdVT").textContent=rd.volTxt;$("rdP").textContent=rd.posT;$("rdRv").textContent=rd.rev+"% · "+rd.revL;$("rdRvB").style.width=rd.rev+"%";$("rdRvT").textContent=rd.revTxt;
  if(vol1h&&vol1h.length>22){const lastV=vol1h[vol1h.length-2].vol,prev=vol1h.slice(-22,-2).map(x=>x.vol),avg=prev.reduce((t,x)=>t+x,0)/prev.length,k=lastV/avg;$("rdVl").textContent=k>=1.5?"fuerte":k<=.6?"flojo":"normal";$("rdVlT").textContent=`La última hora se movieron ${lastV.toFixed(0)} ${VC}, ${k.toFixed(1).replace(".",",")} veces lo normal. ${k>=1.5?"Hay mucho interés: si hay ruptura, es más creíble.":k<=.6?"Poco interés: una ruptura ahora sería sospechosa de falsa.":"Actividad normal."}`;last.read.volK=k}else if(cxOk===false){$("rdVl").textContent="";$("rdVlT").textContent="Sin datos de Crypto.com ahora mismo."}
  const lv=[...a.lv.up.slice().reverse().map(x=>["Resistencia",x.v]),["Precio actual",a.p],...a.lv.dn.map(x=>["Soporte",x.v])];
  $("levels").innerHTML=lv.map(([n,v])=>`<div class="lv"><span>${n}</span><b>${fmt(v)}</b><span class="sub">${n==="Precio actual"?"":pct((v/a.p-1)*100)}</span></div>`).join("")+`<div class="lv"><span>Rango 2 días (B)</span><b>${fmt(a.B.rL)} – ${fmt(a.B.rH)}</b><span class="sub">${a.B.w.toFixed(1)}%</span></div>`;
@@ -788,7 +805,7 @@ let pollErr="";window.addEventListener("error",e=>{$("diag").textContent="Error 
 async function pollNative(){if(!NV){$("diag").textContent="Motor nativo: no encontrado (Capacitor "+(window.Capacitor?"sí":"no")+")";return}try{const r=await NV.state();NST=r;const a=JSON.parse(r.act||"{}");for(const k of Object.keys(ACT))delete ACT[k];Object.assign(ACT,a);NLOG=JSON.parse(r.log||"[]");setGo(r.wanted);$("batt").hidden=!!r.batteryFree||!r.wanted;try{const F=JSON.parse(r.filt||"{}"),f=F[VC];$("filt").hidden=!(f&&Date.now()-f.t<3*3600e3);if(f)$("filt").textContent="🚫 Señal descartada en "+VC+" ("+(f.dir==="long"?"largo":"corto")+", estrategia "+f.id+", hace "+Math.max(1,Math.round((Date.now()-f.t)/60000))+" min): "+f.why}catch(e){}
 $("diag").textContent="Motor: conectado · servicio "+(r.running?"en marcha":"parado")+(r.lastTick?" · última vuelta hace "+Math.round((Date.now()-r.lastTick)/1000)+" s":"");if(r.openCoin&&COINS[r.openCoin]&&r.openCoin!==VC)selectCoin(r.openCoin);renderAct();renderLog();tabs()}catch(e){$("diag").textContent="Motor: error al leer estado: "+((e&&e.message)||e)}}
 $("go").addEventListener("click",async()=>{if(!NV){$("bgline").textContent="Esto solo funciona dentro de la app de Android.";return}$("bgline").textContent=(NST&&NST.wanted)?"Apagando…":"Encendiendo…";try{if(NST&&NST.wanted)await NV.stop();else await NV.start(settingsObj())}catch(e){$("bgline").textContent="⚠ Error al encender: "+((e&&e.message)||e)}setTimeout(pollNative,600)});
-for(const k of["lev","onA","onB","onC","onD","onG","onH","onI","onJ"])$(k).addEventListener("change",()=>{if(NV)NV.settings(settingsObj()).catch(()=>{})});
+for(const k of["lev","onA","onB","onC","onD","onG","onH","onI","onJ"])$(k).addEventListener("change",()=>{showCards();if(NV)NV.settings(settingsObj()).catch(()=>{})});
 $("battBtn").addEventListener("click",()=>{if(NV)NV.battery()});
 setInterval(pollNative,2000);
 function tabs(){const nav=$("coins");nav.innerHTML=CL.map(c=>{const a=AN[c];const s0=ACT[c];if(s0)actState(s0);const sig=s0&&s0.st==="pending",opn=s0&&s0.st==="taken"&&!s0.res;const best=a?Math.max(...["A","B","C","D","G","H","I","J"].filter(k=>a[k]&&$("on"+k).checked).map(k=>a[k].pct),0):null;return`<button type="button" data-coin="${c}" aria-pressed="${c===VC}"><b>${c} ${a?fmt(a.p):""}</b><small>${a?(sig?`<span class="sg">SEÑAL · ${Math.max(0,Math.ceil((s0.exp-Date.now())/60e3))} min</span>`:opn?'<span class="sg" style="background:var(--ink);color:var(--bg)">ABIERTA</span>':"cercanía "+best+"%")+" · "+pct(a.ch):(running?"cargando…":"pulsa Empezar")}</small></button>`}).join("");for(const b of nav.querySelectorAll("[data-coin]"))b.addEventListener("click",()=>selectCoin(b.dataset.coin))}
