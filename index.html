@@ -269,7 +269,9 @@ label.t{display:inline-flex;gap:8px;align-items:center;font-size:15px;min-height
    </div>
    <div class="tog" style="align-items:center"><span class="sub">Moneda</span><div class="seg" role="group" aria-label="Moneda"><button type="button" data-cur="EUR">Euros</button><button type="button" data-cur="USD">Dólares</button></div><span class="sub">Producto en Kraken</span><div class="seg" role="group" aria-label="Producto"><button type="button" data-prod="fut">Futuros</button><button type="button" data-prod="mar">Margen</button></div></div>
    <p class="sub" id="prodNote"></p>
-   <div class="tog"><label><input type="checkbox" id="onA" checked> Avisar con estrategia A</label><label><input type="checkbox" id="onB" checked> Avisar con estrategia B</label></div>
+   <div class="tog"><label><input type="checkbox" id="onC" checked> Estrategia C · ruptura tras calma (1 h)</label><label><input type="checkbox" id="onD" checked> Estrategia D · retroceso en tendencia (4 h)</label></div>
+   <p class="sub">C y D se han probado con un año entero de datos de Kraken (comisiones incluidas) y salieron ganadoras en BTC, ETH y SOL. A y B no: en ese año perdieron un poco, por eso vienen apagadas.</p>
+   <div class="tog"><label><input type="checkbox" id="onA"> Estrategia A · tendencia</label><label><input type="checkbox" id="onB"> Estrategia B · ruptura de rango</label></div>
    <p style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px"><button id="test" type="button">🔊 Probar sonido de aviso</button><button id="wake" class="tb" type="button">🔋 Quitar ahorro de batería</button><button id="copyP" class="tb" type="button">Copiar precios para alertas de Kraken</button></p>
    <p class="sub" id="wakeMsg"></p>
    <p><button id="resetBtn" class="tb" type="button">↺ Reiniciar avisos e historial</button> <span class="sub" id="resetMsg"></span></p>
@@ -293,7 +295,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 function resetData(){try{for(const k of Object.keys(localStorage)){if(/^vb_(act|log|last|mylines)/.test(k))localStorage.removeItem(k)}}catch(e){}}
 const EPOCH="2026-12-16-1813";if(LS.get("vb_epoch","")!==EPOCH){resetData();LS.set("vb_epoch",EPOCH)}
 for(const k of["stake","lev"]){const v=LS.get("vb_"+k,null);if(v!=null)$(k).value=v;$(k).addEventListener("change",()=>{LS.set("vb_"+k,+$(k).value)})}
-for(const k of["onA","onB"]){const v=LS.get("vb_"+k,null);if(v!=null)$(k).checked=v;$(k).addEventListener("change",()=>LS.set("vb_"+k,$(k).checked))}
+for(const k of["onA","onB","onC","onD"]){const v=LS.get("vb2_"+k,null);if(v!=null)$(k).checked=v;$(k).addEventListener("change",()=>LS.set("vb2_"+k,$(k).checked))}
 const layers=Object.assign({ma:true,lv:true,tr:true,rg:true,mk:true,vo:true},LS.get("vb_layers",{}));
 for(const c of document.querySelectorAll("[data-l]")){c.checked=layers[c.dataset.l]!==false;c.addEventListener("change",()=>{layers[c.dataset.l]=c.checked;LS.set("vb_layers",layers);paint()})}
 const COINS={BTC:{cg:"bitcoin",bw:6,dp:5,n:"Bitcoin"},ETH:{cg:"ethereum",bw:8,dp:4,n:"Ethereum"},SOL:{cg:"solana",bw:10,dp:2,n:"Solana"}},CL=Object.keys(COINS);let VC=LS.get("vb_coin","BTC");if(!COINS[VC])VC="BTC";const BASE={},USD={},AN={},PREV={};
@@ -499,7 +501,7 @@ async function wake(on){wantWake=on;try{if(on){wl=await navigator.wakeLock.reque
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&wantWake&&!wl)wake(true)});
 let flash=null;function flashTitle(on){clearInterval(flash);document.title="Vigía BTC";if(on){let k=0;flash=setInterval(()=>{document.title=k++%2?"Vigía BTC":"⚠ SEÑAL BTC"},900)}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)flashTitle(false)});
-const NAMES={A:"Estrategia A · Tendencia",B:"Estrategia B · Ruptura"};
+const NAMES={A:"Estrategia A · Tendencia",B:"Estrategia B · Ruptura",C:"Estrategia C · Ruptura tras calma (1 h)",D:"Estrategia D · Retroceso en tendencia (4 h)"};
 const ACT=LS.get("vb_act",{});const saveAct=()=>{if(!NV)LS.set("vb_act",ACT)};for(const c in ACT){if(ACT[c].st==="pending"&&ACT[c].stakeE==null)delete ACT[c]}saveAct();
 const VALID_MIN={A:90,B:60};
 function showAlert(a,id){const s=a[id],z=sizing(a,s);const snap={coin:a.coin,id,dir:s.sig,p:a.p,stop:s.stop,tp:z.tp,sp:z.sp,q:z.btc,notional:z.notional,lev:z.levK,margin:z.margin,stakeE:z.stakeE,fee:z.fee,win:z.win,risk:z.realRisk,ok:z.ok,ml:z.ml,rk:z.risk,t:a.time,exp:a.time+VALID_MIN[id]*60e3,st:"pending",cur:CUR,prod:PROD};
@@ -585,13 +587,13 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden||!running)r
 document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}},{once:true});
 // motor nativo (servicio en segundo plano)
 
-const settingsObj=()=>({stake:+$("stake").value||10,lev:+$("lev").value||3,onA:$("onA").checked,onB:$("onB").checked});
+const settingsObj=()=>({stake:+$("stake").value||10,lev:+$("lev").value||3,onA:$("onA").checked,onB:$("onB").checked,onC:$("onC").checked,onD:$("onD").checked});
 function setGo(on){$("go").textContent=on?"■ Apagar":"▶ Encender";$("go").classList.toggle("on",!!on);$("bgline").textContent=on?"🟢 Vigilancia en segundo plano ENCENDIDA: te avisa aunque cierres la app o bloquees el móvil.":"⚪ Vigilancia APAGADA: no recibirás avisos. Pulsa Encender."}
 let pollErr="";window.addEventListener("error",e=>{$("diag").textContent="Error de pantalla: "+e.message});
 async function pollNative(){if(!NV){$("diag").textContent="Motor nativo: no encontrado (Capacitor "+(window.Capacitor?"sí":"no")+")";return}try{const r=await NV.state();NST=r;const a=JSON.parse(r.act||"{}");for(const k of Object.keys(ACT))delete ACT[k];Object.assign(ACT,a);NLOG=JSON.parse(r.log||"[]");setGo(r.wanted);$("batt").hidden=!!r.batteryFree||!r.wanted;try{const F=JSON.parse(r.filt||"{}"),f=F[VC];$("filt").hidden=!(f&&Date.now()-f.t<3*3600e3);if(f)$("filt").textContent="🚫 Señal descartada en "+VC+" ("+(f.dir==="long"?"largo":"corto")+", estrategia "+f.id+", hace "+Math.max(1,Math.round((Date.now()-f.t)/60000))+" min): "+f.why}catch(e){}
 $("diag").textContent="Motor: conectado · servicio "+(r.running?"en marcha":"parado")+(r.lastTick?" · última vuelta hace "+Math.round((Date.now()-r.lastTick)/1000)+" s":"");if(r.openCoin&&COINS[r.openCoin]&&r.openCoin!==VC)selectCoin(r.openCoin);renderAct();renderLog();tabs()}catch(e){$("diag").textContent="Motor: error al leer estado: "+((e&&e.message)||e)}}
 $("go").addEventListener("click",async()=>{if(!NV){$("bgline").textContent="Esto solo funciona dentro de la app de Android.";return}$("bgline").textContent=(NST&&NST.wanted)?"Apagando…":"Encendiendo…";try{if(NST&&NST.wanted)await NV.stop();else await NV.start(settingsObj())}catch(e){$("bgline").textContent="⚠ Error al encender: "+((e&&e.message)||e)}setTimeout(pollNative,600)});
-for(const k of["stake","lev","onA","onB"])$(k).addEventListener("change",()=>{if(NV)NV.settings(settingsObj()).catch(()=>{})});
+for(const k of["stake","lev","onA","onB","onC","onD"])$(k).addEventListener("change",()=>{if(NV)NV.settings(settingsObj()).catch(()=>{})});
 $("battBtn").addEventListener("click",()=>{if(NV)NV.battery()});
 setInterval(pollNative,2000);
 function tabs(){const nav=$("coins");nav.innerHTML=CL.map(c=>{const a=AN[c];const s0=ACT[c];if(s0)actState(s0);const sig=s0&&s0.st==="pending",opn=s0&&s0.st==="taken"&&!s0.res;const best=a?Math.max(a.A.pct,a.B.pct):null;return`<button type="button" data-coin="${c}" aria-pressed="${c===VC}"><b>${c} ${a?fmt(a.p):""}</b><small>${a?(sig?`<span class="sg">SEÑAL · ${Math.max(0,Math.ceil((s0.exp-Date.now())/60e3))} min</span>`:opn?'<span class="sg" style="background:var(--ink);color:var(--bg)">ABIERTA</span>':"cercanía "+best+"%")+" · "+pct(a.ch):(running?"cargando…":"pulsa Empezar")}</small></button>`}).join("");for(const b of nav.querySelectorAll("[data-coin]"))b.addEventListener("click",()=>selectCoin(b.dataset.coin))}
@@ -629,7 +631,7 @@ async function otaCheck(){const U=UPD();
   $("upd").textContent="¡Versión 1."+o.build+" lista! Reiniciando…";await sleep(900);await U.set({id:b.id})}
  catch(e){$("upd").hidden=true}}
 otaCheck();
-setGo(false);pollNative();start();
+if(NV)NV.settings(settingsObj()).catch(()=>{});setGo(false);pollNative();start();
 }
 </script>
 </body>

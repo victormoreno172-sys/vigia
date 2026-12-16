@@ -89,7 +89,12 @@ public class VigiaService extends Service {
                     try {
                         double[] c15 = Engine.closes(Engine.spotPair(c), 15);
                         double[] c240 = Engine.closes(Engine.spotPair(c), 240);
-                        series.put(c, Engine.build(c15, c240));
+                        Engine.Series ns = Engine.build(c15, c240);
+                        Thread.sleep(300);
+                        ns.k60 = Engine.ohlc(Engine.spotPair(c), 60);
+                        Thread.sleep(300);
+                        ns.k240 = Engine.ohlc(Engine.spotPair(c), 240);
+                        series.put(c, ns);
                         Thread.sleep(400);
                     } catch (Exception ignored) { }
                 }
@@ -129,16 +134,25 @@ public class VigiaService extends Service {
             else if (L ? p <= st : p >= st) why = "El precio ya ha llegado al stop.";
             if (why != null) { ex.put("st", "expired"); ex.put("why", why); act.put(c, ex); Store.saveAct(this, act); }
         }
-        Engine.Signal sg = Engine.analyze(c, s, p);
-        if (sg == null) return;
-        if (!Store.bool(this, "on" + sg.id, true)) return;
+        // C y D (probadas con un año de datos) van primero; A y B solo si las activas
+        Engine.Signal sg = null; Engine.Fixed fz = null;
+        if (s.k60 != null && Store.bool(this, "onC", true)) fz = Engine.stratC(s.k60, p);
+        if (fz != null && Store.str(this, "cd_" + c + "C", "").equals("" + fz.candle)) fz = null;
+        if (fz == null && s.k240 != null && Store.bool(this, "onD", true)) { fz = Engine.stratD(s.k240, p);
+            if (fz != null && Store.str(this, "cd_" + c + "D", "").equals("" + fz.candle)) fz = null; }
+        if (fz != null) { sg = new Engine.Signal(); sg.id = fz.id; sg.dir = fz.dir; sg.stop = fz.stop; }
+        else {
+            sg = Engine.analyze(c, s, p);
+            if (sg == null || !Store.bool(this, "on" + sg.id, false)) return;
+        }
         if (ex != null) {
             String st = ex.optString("st");
             if (st.equals("pending") || (st.equals("taken") && !ex.has("res"))) return;
             if (ex.optString("id").equals(sg.id) && ex.optString("dir").equals(sg.dir) && now - ex.optLong("t") < 4 * 3600_000L) return;
         }
         // ---- filtros de un trader con cabeza: si alguno falla, no se manda la señal (y se apunta por qué)
-        String no = filter(c, sg, s, p, now);
+        if (fz != null) Store.put(this, "cd_" + c + fz.id, "" + fz.candle); // cada vela se usa una sola vez
+        String no = filter(c, sg, s, p, now, fz != null);
         if (no != null) { skipNote(c, sg, no, now); return; }
         // tamaño según el dinero por operación (en €) y el apalancamiento
         double stake = Math.max(1, Store.num(this, "stake", 10));
@@ -148,7 +162,11 @@ public class VigiaService extends Service {
         Engine.Book bk = null;
         try { bk = Engine.book(c); } catch (Exception ignored) {}
         double[] d7 = s.d7.clone(); d7[d7.length - 1] = p;
-        Engine.Plan pl = Engine.plan(sg.dir, p, sg.stop, bk, Engine.reach(d7));
+        Engine.Plan pl;
+        if (fz != null) { // C y D: stop y objetivo tal cual se probaron (1,5 y 3 veces el ATR), sin tocarlos
+            pl = new Engine.Plan(); pl.stop = fz.stop; pl.tp = fz.tp; pl.rr = 2; pl.be = Double.NaN;
+            pl.stopWhy = "1,5 veces lo que se mueve una vela normal (ATR)"; pl.tpWhy = "2 veces lo que arriesgas (como en la prueba de un año)";
+        } else pl = Engine.plan(sg.dir, p, sg.stop, bk, Engine.reach(d7));
         if (pl == null) { skipNote(c, sg, "El objetivo realista (muros del libro de órdenes y lo que suele moverse) no compensa lo que arriesgas.", now); return; }
         sg.stop = pl.stop;
         double dist = Math.abs(p - sg.stop), sp = dist / p;
@@ -158,26 +176,28 @@ public class VigiaService extends Service {
         snap.put("coin", c); snap.put("id", sg.id); snap.put("dir", sg.dir); snap.put("p", p); snap.put("stop", sg.stop);
         snap.put("tp", tp); snap.put("sp", sp); snap.put("q", notional / p); snap.put("notional", notional); snap.put("lev", lev);
         snap.put("margin", stakeUsd); snap.put("stakeE", stake); snap.put("fee", fee); snap.put("win", notional * tpp);
-        snap.put("be", pl.be); snap.put("rr", pl.rr); snap.put("stopWhy", pl.stopWhy); snap.put("tpWhy", pl.tpWhy); snap.put("book", bk != null);
+        if (!Double.isNaN(pl.be)) snap.put("be", pl.be); snap.put("rr", pl.rr); snap.put("stopWhy", pl.stopWhy); snap.put("tpWhy", pl.tpWhy); snap.put("book", bk != null);
         snap.put("risk", notional * sp); snap.put("ok", sp < 0.8 / lev); snap.put("t", now);
-        snap.put("exp", now + (sg.id.equals("A") ? 90 : 60) * 60_000L); snap.put("st", "pending"); snap.put("cur", "USD"); snap.put("prod", "fut");
+        snap.put("exp", now + valid(sg.id) * 60_000L); snap.put("st", "pending"); snap.put("cur", "USD"); snap.put("prod", "fut");
         act.put(c, snap);
         Store.saveAct(this, act);
         JSONArray log = Store.log(this);
         JSONObject e = new JSONObject();
         e.put("coin", c); e.put("t", now); e.put("s", sg.dir); e.put("p", p); e.put("st", sg.stop); e.put("tp", tp);
-        e.put("r", notional * sp + fee); e.put("w", notional * tpp - fee); e.put("be", pl.be); e.put("fee", fee); e.put("id", sg.id); e.put("cur", "USD");
+        e.put("r", notional * sp + fee); e.put("w", notional * tpp - fee); if (!Double.isNaN(pl.be)) e.put("be", pl.be); e.put("fee", fee); e.put("id", sg.id); e.put("cur", "USD");
         JSONArray nl = new JSONArray(); nl.put(e); for (int i = 0; i < log.length(); i++) nl.put(log.get(i));
         Store.saveLog(this, nl);
         Store.put(this, "openCoin", c);
         String q = String.format(ES, "%." + Engine.qtyDecimals(c) + "f", notional / p);
         String title = "🟡 " + Engine.coinName(c) + " · " + (L ? "COMPRA (Long)" : "VENDE (Short)") + " · estrategia " + sg.id;
         String body = (L ? "Compra " : "Vende ") + q + " " + c + " a unos " + money(p) + "\nStop loss: " + money(sg.stop) + "\nTake profit: " + money(tp) + " (gana " + String.format(ES, "%.1f", pl.rr) + " veces lo que arriesgas)"
-                + "\nApalancamiento: x" + lev + " (pones " + fmt0(stake) + " €)\nVálida " + (sg.id.equals("A") ? 90 : 60) + " min, mientras el precio no se aleje más de un 0,5 %.\nCuando llegue a " + money(pl.be) + ", mueve el stop a la entrada.";
+                + "\nApalancamiento: x" + lev + " (pones " + fmt0(stake) + " €)\nVálida " + valid(sg.id) + " min, mientras el precio no se aleje más de un 0,5 %." + (Double.isNaN(pl.be) ? "" : "\nCuando llegue a " + money(pl.be) + ", mueve el stop a la entrada.");
         alert((int) (now % 100000) + 10, title, body);
     }
 
-    private String filter(String c, Engine.Signal sg, Engine.Series s, double p, long now) throws Exception {
+    static int valid(String id) { return id.equals("A") || id.equals("D") ? 90 : id.equals("C") ? 45 : 60; }
+
+    private String filter(String c, Engine.Signal sg, Engine.Series s, double p, long now, boolean tested) throws Exception {
         boolean L = sg.dir.equals("long");
         // 1) Límite diario: 2 stops de operaciones metidas hoy → por hoy se para (evita la revancha)
         java.util.Calendar cal = java.util.Calendar.getInstance(); cal.set(java.util.Calendar.HOUR_OF_DAY, 0); cal.set(java.util.Calendar.MINUTE, 0); cal.set(java.util.Calendar.SECOND, 0);
@@ -194,6 +214,7 @@ public class VigiaService extends Service {
             // 3) Spread: si la diferencia entre comprar y vender es grande, el mercado está flojo
             if (ex[1] > 0.001) return "Hay poca liquidez ahora mismo (mucha diferencia entre compra y venta).";
         }
+        if (tested) return null; // C y D ya se probaron así: los filtros de tirón y de Bitcoin no se les aplican
         double[] d7 = s.d7.clone(); d7[d7.length - 1] = p; int n = d7.length;
         double reach = Engine.reach(d7);
         // 4) No perseguir velas: si la última vela de 90 min ya ha hecho un movimiento enorme, se espera

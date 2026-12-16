@@ -54,6 +54,61 @@ public class Engine {
         return out;
     }
 
+    /** Velas cerradas de Kraken [tiempo s, apertura, máximo, mínimo, cierre] (sin la vela en formación). */
+    public static double[][] ohlc(String pair, int interval) throws Exception {
+        JSONObject res = new JSONObject(get("https://api.kraken.com/0/public/OHLC?pair=" + pair + "&interval=" + interval)).getJSONObject("result");
+        Iterator<String> it = res.keys();
+        JSONArray rows = null;
+        while (it.hasNext()) { String k = it.next(); if (!k.equals("last")) { rows = res.getJSONArray(k); break; } }
+        if (rows == null || rows.length() < 2) throw new Exception("sin velas");
+        double[][] out = new double[rows.length() - 1][];
+        for (int i = 0; i < rows.length() - 1; i++) { JSONArray r = rows.getJSONArray(i);
+            out[i] = new double[]{r.getDouble(0), Double.parseDouble(r.getString(1)), Double.parseDouble(r.getString(2)), Double.parseDouble(r.getString(3)), Double.parseDouble(r.getString(4))}; }
+        return out;
+    }
+
+    /** Media exponencial con alfa 2/(n+1) empezando en el primer valor (igual que en la prueba de un año). */
+    static double[] emaF(double[] x, int n) { double[] o = new double[x.length]; double k = 2.0 / (n + 1); o[0] = x[0]; for (int i = 1; i < x.length; i++) o[i] = x[i] * k + o[i - 1] * (1 - k); return o; }
+    static double[] rsiF(double[] c) { int n = c.length; double[] u = new double[n], d = new double[n];
+        for (int i = 1; i < n; i++) { double z = c[i] - c[i - 1]; u[i] = Math.max(z, 0); d[i] = Math.max(-z, 0); }
+        double[] au = emaF(u, 27), ad = emaF(d, 27), r = new double[n];
+        for (int i = 0; i < n; i++) r[i] = 100 - 100 / (1 + au[i] / Math.max(ad[i], 1e-12)); return r; }
+    static double[] atrF(double[][] k) { int n = k.length; double[] tr = new double[n];
+        for (int i = 0; i < n; i++) { double pc = k[i == 0 ? 0 : i - 1][4]; tr[i] = Math.max(k[i][2] - k[i][3], Math.max(Math.abs(k[i][2] - pc), Math.abs(k[i][3] - pc))); }
+        return emaF(tr, 14); }
+    static double[] col(double[][] k, int j) { double[] o = new double[k.length]; for (int i = 0; i < k.length; i++) o[i] = k[i][j]; return o; }
+
+    /** Señal de C o D sobre la última vela CERRADA: stop a 1,5 ATR y objetivo a 3 ATR (2 veces lo arriesgado). candle = hora de esa vela. */
+    public static class Fixed { public String id, dir; public double stop, tp; public long candle; }
+
+    /** C · ruptura tras compresión de Bollinger (velas de 1 h). Probada con un año de datos. */
+    public static Fixed stratC(double[][] k, double p) {
+        int n = k.length; if (n < 160) return null;
+        double[] c = col(k, 4), e = emaF(c, 20), atr = atrF(k), bw = new double[n], sd = new double[n];
+        for (int i = 0; i < n; i++) { int a = Math.max(0, i - 19); double mu = 0; for (int j = a; j <= i; j++) mu += c[j]; mu /= (i - a + 1);
+            double q = 0; for (int j = a; j <= i; j++) q += (c[j] - mu) * (c[j] - mu); sd[i] = Math.sqrt(q / (i - a + 1)); bw[i] = 4 * sd[i] / e[i]; }
+        int i = n - 1; double mn = Double.MAX_VALUE;
+        for (int j = Math.max(0, i - 1 - 120); j <= i - 1; j++) mn = Math.min(mn, bw[j]);
+        if (!(bw[i - 1] < mn * 1.1)) return null;
+        String dir = c[i] > e[i] + 2 * sd[i] ? "long" : c[i] < e[i] - 2 * sd[i] ? "short" : null;
+        return dir == null ? null : fixed("C", dir, p, atr[i], (long) k[i][0]);
+    }
+
+    /** D · retroceso en tendencia (velas de 4 h): sobre la EMA200 y el RSI baja de 40 → compra; al revés → venta. */
+    public static Fixed stratD(double[][] k, double p) {
+        int n = k.length; if (n < 260) return null;
+        double[] c = col(k, 4), e = emaF(c, 200), r = rsiF(c), atr = atrF(k);
+        int i = n - 1; String dir = null;
+        if (c[i] > e[i] && r[i] < 40 && r[i - 1] >= 40) dir = "long";
+        if (c[i] < e[i] && r[i] > 60 && r[i - 1] <= 60) dir = "short";
+        return dir == null ? null : fixed("D", dir, p, atr[i], (long) k[i][0]);
+    }
+
+    static Fixed fixed(String id, String dir, double p, double atr, long t) {
+        Fixed f = new Fixed(); f.id = id; f.dir = dir; f.candle = t; boolean L = dir.equals("long");
+        f.stop = L ? p - 1.5 * atr : p + 1.5 * atr; f.tp = L ? p + 3 * atr : p - 3 * atr; return f;
+    }
+
     /** coin → {financiación por hora relativa, spread relativo, cambio 24 h %} */
     public static final java.util.Map<String, double[]> EXTRA = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -83,7 +138,7 @@ public class Engine {
     }
 
     // ---------- series ----------
-    public static class Series { public double[] d1, d7, d30; }
+    public static class Series { public double[] d1, d7, d30, h1, h4; public double[][] k60, k240; }
 
     public static double[] tail(double[] a, int n) {
         int s = Math.max(0, a.length - n);
@@ -100,6 +155,11 @@ public class Engine {
         s.d7 = new double[l.size()];
         for (int i = 0; i < l.size(); i++) s.d7[i] = l.get(i);
         s.d30 = tail(c240, 180);
+        List<Double> hh = new ArrayList<>();
+        for (int i = c15.length - 1; i >= 0 && hh.size() < 180; i -= 4) hh.add(0, c15[i]);
+        s.h1 = new double[hh.size()];
+        for (int i = 0; i < hh.size(); i++) s.h1[i] = hh.get(i);
+        s.h4 = tail(c240, 300);
         return s;
     }
 
