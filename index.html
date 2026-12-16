@@ -304,9 +304,12 @@ label.t{display:inline-flex;gap:8px;align-items:center;font-size:15px;min-height
   <div>
    <h2>Ajustes</h2>
    <div class="set">
-    <div><label for="stake">Dinero que pones por operación (€)</label><input id="stake" type="number" inputmode="decimal" value="10"></div>
+    <div><label for="bal">Saldo de tu cuenta en Kraken (€)</label><input id="bal" type="number" inputmode="decimal" value="100"></div>
+    <div><label for="pctA">% de la cuenta por operación</label><input id="pctA" type="number" inputmode="decimal" value="10"></div>
+    <input id="stake" type="hidden" value="10">
     <div><label for="lev">Apalancamiento</label><input id="lev" type="number" inputmode="decimal" value="3"></div>
    </div>
+   <p class="sub" id="stakeInfo" style="margin:6px 0 10px"></p>
    <div class="tog" style="align-items:center"><span class="sub">Moneda</span><div class="seg" role="group" aria-label="Moneda"><button type="button" data-cur="EUR">Euros</button><button type="button" data-cur="USD">Dólares</button></div><span class="sub">Producto en Kraken</span><div class="seg" role="group" aria-label="Producto"><button type="button" data-prod="fut">Futuros</button><button type="button" data-prod="mar">Margen</button></div></div>
    <p class="sub" id="prodNote"></p>
    <div class="tog"><label><input type="checkbox" id="onC" checked> Estrategia C · ruptura tras calma (1 h)</label><label><input type="checkbox" id="onD" checked> Estrategia D · retroceso en tendencia (4 h)</label></div>
@@ -334,7 +337,16 @@ let timer=null,cd=null,nextAt=0,tick=0,running=false,last=null,actx=null,news=[]
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function resetData(){try{for(const k of Object.keys(localStorage)){if(/^vb_(act|log|last|mylines)/.test(k))localStorage.removeItem(k)}}catch(e){}}
 const EPOCH="2026-12-16-1813";if(LS.get("vb_epoch","")!==EPOCH){resetData();LS.set("vb_epoch",EPOCH)}
-for(const k of["stake","lev"]){const v=LS.get("vb_"+k,null);if(v!=null)$(k).value=v;$(k).addEventListener("change",()=>{LS.set("vb_"+k,+$(k).value)})}
+for(const k of["bal","pctA","lev"]){const v=LS.get("vb_"+k,null);if(v!=null)$(k).value=v;$(k).addEventListener("change",()=>{LS.set("vb_"+k,+$(k).value);if(k==="bal")LS.set("vb_balT",Date.now());updStake()})}
+// Dinero por operación = % del saldo. El saldo se va ajustando solo con el resultado de las operaciones que metes.
+function balNow(){const b=+$("bal").value||0,t0=LS.get("vb_balT",0),log=(typeof NV!=="undefined"&&NV)?NLOG:LS.get("vb_log_eur",[]);let s=0;
+ for(const l of log){if(l.dec!=="taken"||!l.res||(l.ct||l.t)<t0)continue;const v=l.res==="tp"?(l.w||0):l.beDone?-(l.fee||0):-(l.r||0);s+=(l.cur||"USD")==="USD"&&fx?v/fx:v}return b+s}
+let lastStake=null;
+function updStake(){const bn=balNow(),pc=Math.min(100,Math.max(0.5,+$("pctA").value||10)),lev=Math.min(10,Math.max(1,Math.round(+$("lev").value||3)));
+ const st=Math.max(1,Math.round(bn*pc)/100);$("stake").value=st;const risk=st*lev*0.015,rp=bn>0?risk/bn*100:0;
+ const e=n=>n.toFixed(2).replace(".",",")+" €";
+ $("stakeInfo").innerHTML=`Tu cuenta ahora ≈ <b>${e(bn)}</b> → pones <b>${e(st)}</b> por operación (con x${lev} mueves ${e(st*lev)}). Si salta el stop pierdes unos <b>${e(risk)}</b> (${rp.toFixed(1).replace(".",",")} % de la cuenta).`+(rp>2?` <b style="color:var(--dn)">Es más del 2 %: los profesionales no arriesgan más de un 1–2 % por operación.</b>`:"");
+ if(lastStake!==st){lastStake=st;try{if(typeof NV!=="undefined"&&NV)NV.settings(settingsObj()).catch(()=>{})}catch(e){}}}
 for(const k of["onA","onB","onC","onD"]){const v=LS.get("vb2_"+k,null);if(v!=null)$(k).checked=v;$(k).addEventListener("change",()=>LS.set("vb2_"+k,$(k).checked))}
 const layers=Object.assign({ma:true,lv:true,tr:true,rg:true,mk:true,vo:true},LS.get("vb_layers",{}));
 for(const c of document.querySelectorAll("[data-l]")){c.checked=layers[c.dataset.l]!==false;c.addEventListener("change",()=>{layers[c.dataset.l]=c.checked;LS.set("vb_layers",layers);paint()})}
@@ -645,7 +657,7 @@ function renderReport(log){const now=new Date(),m0=new Date(now.getFullYear(),no
  const prev=[1,2].map(k=>{const a=new Date(now.getFullYear(),now.getMonth()-k,1).getTime(),b=new Date(now.getFullYear(),now.getMonth()-k+1,1).getTime(),d=log.filter(l=>l.t>=a&&l.t<b&&l.res);if(!d.length)return"";const r=d.map(tradeR),s=r.reduce((t,x)=>t+x,0);return new Date(a).toLocaleString("es-ES",{month:"long"})+": "+d.length+" operaciones, "+(s>=0?"+":"")+(s/d.length).toFixed(2).replace(".",",")+" por operación"}).filter(Boolean);
  $("repH").textContent=(prev.length?"Meses anteriores — "+prev.join(" · ")+". ":"")+"«Por operación» = lo que se gana o pierde comparado con lo arriesgado (+1 = ganas lo mismo que arriesgabas; −1 = salta el stop).";
 }
-function renderLog(){const log=NV?NLOG:LS.get("vb_log_eur",[]);try{renderReport(log)}catch(e){console.error(e)}const done=log.filter(l=>l.res),wins=done.filter(l=>l.res==="tp"),loss=done.filter(l=>l.res==="stop"),open=log.filter(l=>!l.res&&l.tp!=null),net=wins.reduce((t,l)=>t+(l.w||0),0)-loss.reduce((t,l)=>t+(l.r||0),0);
+function renderLog(){const log=NV?NLOG:LS.get("vb_log_eur",[]);try{renderReport(log)}catch(e){console.error(e)}try{updStake()}catch(e){}const done=log.filter(l=>l.res),wins=done.filter(l=>l.res==="tp"),loss=done.filter(l=>l.res==="stop"),open=log.filter(l=>!l.res&&l.tp!=null),net=wins.reduce((t,l)=>t+(l.w||0),0)-loss.reduce((t,l)=>t+(l.r||0),0);
  const d1f=n=>(n>=0?"+":"−")+Math.abs(n).toFixed(1).replace(".",",")+" €";
  $("stats").innerHTML=`<div><b>${log.length}</b><span>señales</span></div><div><b class="ok">${wins.length}</b><span>ganadas</span></div><div><b style="color:var(--dn)">${loss.length}</b><span>perdidas</span></div><div><b>${open.length}</b><span>en curso</span></div><div><b style="color:${net>=0?"var(--up)":"var(--dn)"}">${d1f(net)}</b><span>resultado</span></div>`;
  $("log").innerHTML=log.length?log.map(l=>{const st=l.res==="tp"?`<b class="ok">✓ objetivo ${d1f(l.w||0)}</b>`:l.res==="stop"?`<b style="color:var(--dn)">✗ stop ${d1f(-(l.r||0))}</b>`:l.tp!=null?"<b>⏳ en curso</b>":"";return`<div><b>${l.coin||"BTC"} · ${l.id?l.id+" · ":""}${l.s==="long"?"Largo":"Corto"}</b>${l.dec==="taken"?" · <b>metida</b>":l.dec==="skipped"?" · no metida":""} · ${new Date(l.t).toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} · entrada ${fmtC(l.p,l.cur)} · stop ${fmtC(l.st,l.cur)}${l.tp!=null?" · objetivo "+fmtC(l.tp,l.cur):""}<br>${st}</div>`}).join(""):'<div class="sub">Todavía ninguno. Cada señal se apunta sola y la app comprueba si habría tocado antes el objetivo o el stop.</div>'}
@@ -703,7 +715,7 @@ let pollErr="";window.addEventListener("error",e=>{$("diag").textContent="Error 
 async function pollNative(){if(!NV){$("diag").textContent="Motor nativo: no encontrado (Capacitor "+(window.Capacitor?"sí":"no")+")";return}try{const r=await NV.state();NST=r;const a=JSON.parse(r.act||"{}");for(const k of Object.keys(ACT))delete ACT[k];Object.assign(ACT,a);NLOG=JSON.parse(r.log||"[]");setGo(r.wanted);$("batt").hidden=!!r.batteryFree||!r.wanted;try{const F=JSON.parse(r.filt||"{}"),f=F[VC];$("filt").hidden=!(f&&Date.now()-f.t<3*3600e3);if(f)$("filt").textContent="🚫 Señal descartada en "+VC+" ("+(f.dir==="long"?"largo":"corto")+", estrategia "+f.id+", hace "+Math.max(1,Math.round((Date.now()-f.t)/60000))+" min): "+f.why}catch(e){}
 $("diag").textContent="Motor: conectado · servicio "+(r.running?"en marcha":"parado")+(r.lastTick?" · última vuelta hace "+Math.round((Date.now()-r.lastTick)/1000)+" s":"");if(r.openCoin&&COINS[r.openCoin]&&r.openCoin!==VC)selectCoin(r.openCoin);renderAct();renderLog();tabs()}catch(e){$("diag").textContent="Motor: error al leer estado: "+((e&&e.message)||e)}}
 $("go").addEventListener("click",async()=>{if(!NV){$("bgline").textContent="Esto solo funciona dentro de la app de Android.";return}$("bgline").textContent=(NST&&NST.wanted)?"Apagando…":"Encendiendo…";try{if(NST&&NST.wanted)await NV.stop();else await NV.start(settingsObj())}catch(e){$("bgline").textContent="⚠ Error al encender: "+((e&&e.message)||e)}setTimeout(pollNative,600)});
-for(const k of["stake","lev","onA","onB","onC","onD"])$(k).addEventListener("change",()=>{if(NV)NV.settings(settingsObj()).catch(()=>{})});
+for(const k of["lev","onA","onB","onC","onD"])$(k).addEventListener("change",()=>{if(NV)NV.settings(settingsObj()).catch(()=>{})});
 $("battBtn").addEventListener("click",()=>{if(NV)NV.battery()});
 setInterval(pollNative,2000);
 function tabs(){const nav=$("coins");nav.innerHTML=CL.map(c=>{const a=AN[c];const s0=ACT[c];if(s0)actState(s0);const sig=s0&&s0.st==="pending",opn=s0&&s0.st==="taken"&&!s0.res;const best=a?Math.max(...["A","B","C","D"].filter(k=>a[k]&&$("on"+k).checked).map(k=>a[k].pct),0):null;return`<button type="button" data-coin="${c}" aria-pressed="${c===VC}"><b>${c} ${a?fmt(a.p):""}</b><small>${a?(sig?`<span class="sg">SEÑAL · ${Math.max(0,Math.ceil((s0.exp-Date.now())/60e3))} min</span>`:opn?'<span class="sg" style="background:var(--ink);color:var(--bg)">ABIERTA</span>':"cercanía "+best+"%")+" · "+pct(a.ch):(running?"cargando…":"pulsa Empezar")}</small></button>`}).join("");for(const b of nav.querySelectorAll("[data-coin]"))b.addEventListener("click",()=>selectCoin(b.dataset.coin))}
