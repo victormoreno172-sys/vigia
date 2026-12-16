@@ -1,12 +1,12 @@
 {
  "fecha": "2026-12-16",
- "titular": "Estudio de 4 años: cambio de cartera. Entran G, H, I y J; C y D se apagan.",
- "nota": "He repasado 4 años de Kraken (dic 2022 – dic 2026). C y D solo ganaron el último año y perdieron los tres anteriores: eran suerte de ese año. Busqué en los dos primeros años, validé en el tercero y comprobé en el cuarto. Salieron cuatro ideas distintas que ganan las cuatro juntas en cada uno de los 4 años: G (vender tras una calma larga, 4 h), H (vender una caída brusca en plena subida, 1 h), I (comprar la ruptura de 17 días con vela grande, 4 h) y J (comprar una moneda quieta cuando Bitcoin tira fuerte, 1 h). Simulando la cartera como la usarás (1 % de riesgo, una operación por moneda, freno en baches) ganó entre +28 % y +60 % cada año, con un bache máximo del −13 %. Ojo: salió de probar miles de combinaciones, así que el resultado real será menor; por eso la vigilo cada día.",
+ "titular": "Prueba en 10 monedas nuevas: la ventaja no se confirma. Arrancamos con prudencia: 0,5 % de riesgo y J apagada.",
+ "nota": "He probado G, H, I y J en 10 monedas que la búsqueda no había visto (XRP, LTC, DOGE, ADA, DOT, NEAR, LINK, AVAX, BCH y XMR). Resultado: G +0,04 por operación, I −0,02, H −0,05 y J −0,20 (pierde los 4 años). La cartera funciona en BTC, ETH y SOL pero no se generaliza, así que su ventaja no está demostrada: puede ser propia de las tres grandes o, en parte, suerte de la búsqueda. Por eso arrancamos en fase de prueba: 0,5 % de riesgo por operación, J apagada y reglas de parada fijadas de antemano. Las 30 primeras operaciones reales dirán si sigue.",
  "decisiones": [
-  "Nueva cartera activa: G, H, I y J (C, D, A y B apagadas).",
-  "Riesgo: 1 % de la cuenta por operación; la app calcula tamaño y apalancamiento.",
-  "Algunas operaciones se cierran por tiempo: si te llega «⏱ cierra la operación», ciérrala a mercado.",
-  "Instala la versión nueva de la app (cambia el motor)."
+  "Fase de prueba: 0,5 % de riesgo por operación hasta 30 operaciones reales.",
+  "J apagada (pierde en monedas nuevas). Siguen G, H e I en BTC, ETH y SOL.",
+  "Reglas de parada: 30 operaciones con media peor que −0,10 o la cuenta −20 % desde su máximo → la app para sola.",
+  "Si la orden límite no se ejecuta, pulsa «⌛ La orden límite no se ejecutó»."
  ],
  "estrategias": {
   "G": {
@@ -98,7 +98,7 @@
   },
   "J": {
    "nombre": "Calma + Bitcoin fuerte (1 h)",
-   "estado": "activa",
+   "estado": "apagada",
    "esperado": 0.23,
    "d30": {
     "n": 15,
@@ -188,5 +188,12 @@
   "operaciones": 169,
   "resultado_pct": 93.0,
   "peor_bache_pct": -11.8
+ },
+ "fuera_de_muestra": {
+  "monedas": "XRP, LTC, DOGE, ADA, DOT, NEAR, LINK, AVAX, BCH, XMR",
+  "G": 0.037,
+  "H": -0.054,
+  "I": -0.02,
+  "J": -0.196
  }
 }

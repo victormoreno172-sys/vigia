@@ -1,7 +1,9 @@
-"""Baja de Kraken (público) todas las velas de 1 h disponibles de los perpetuos (desde dic 2022). Uso: python3 datos_largo.py carpeta"""
+"""Baja de Kraken (público) todas las velas de 1 h disponibles de los perpetuos (desde dic 2022).
+Uso: python3 datos_largo.py carpeta [XRP,LTC,...]"""
 import json, os, sys, time, urllib.request
 OUT = sys.argv[1] if len(sys.argv) > 1 else "datos_largo"; os.makedirs(OUT, exist_ok=True)
 SYM = {"BTC": "PF_XBTUSD", "ETH": "PF_ETHUSD", "SOL": "PF_SOLUSD"}
+if len(sys.argv) > 2: SYM = {c: "PF_" + c + "USD" for c in sys.argv[2].split(",")}
 def get(u):
     for k in range(5):
         try: return json.load(urllib.request.urlopen(u, timeout=30))
@@ -17,5 +19,6 @@ for c, s in SYM.items():
         nf = cs[-1]["time"] // 1000 + 1
         if nf <= f: break
         f = nf
+    if not out: print(c, "sin datos"); continue
     k = sorted(out); json.dump([[t] + out[t] for t in k], open(f"{OUT}/{c}_1h.json", "w"))
     print(c, len(k), time.strftime("%d/%m/%Y", time.gmtime(k[0] / 1000)), "→", time.strftime("%d/%m/%Y", time.gmtime(k[-1] / 1000)))

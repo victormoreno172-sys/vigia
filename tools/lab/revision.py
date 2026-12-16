@@ -28,7 +28,7 @@ def sD(k, b):
     c = k["c"]; e = E.ema(c, 200); r = E.rsi(c, 14); return (c > e) & (r < 40) & (E.prev(r) >= 40), (c < e) & (r > 60) & (E.prev(r) <= 60)
 # id: (nombre, función, velas en min, stop ATR, objetivo ATR, máx. velas, estado, esperado por operación en el estudio de 4 años)
 CART = {"G": ("Corto tras calma (4 h)", sG, 240, 2, 6, 30, "activa", 0.30), "H": ("Corto tras caída brusca (1 h)", sH, 60, 1.5, 3, 48, "activa", 0.32),
-        "I": ("Ruptura de 100 velas con vela grande (4 h)", sI, 240, 1, 1, 30, "activa", 0.17), "J": ("Calma + Bitcoin fuerte (1 h)", sJ, 60, 1.5, 3, 48, "activa", 0.23),
+        "I": ("Ruptura de 100 velas con vela grande (4 h)", sI, 240, 1, 1, 30, "activa", 0.17), "J": ("Calma + Bitcoin fuerte (1 h)", sJ, 60, 1.5, 3, 48, "apagada", 0.23),
         "C": ("Ruptura tras calma (1 h)", sC, 60, 1.5, 3, 10**6, "apagada", 0.03), "D": ("Retroceso en tendencia (4 h)", sD, 240, 1.5, 3, 10**6, "apagada", 0.0)}
 
 def trades(k, L, S, sl_m, tp_m, hold):
