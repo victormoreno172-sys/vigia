@@ -141,13 +141,21 @@ public class VigiaService extends Service {
         double stake = Math.max(1, Store.num(this, "stake", 10));
         int lev = (int) Math.max(1, Math.min(10, Math.round(Store.num(this, "lev", 3))));
         double stakeUsd = stake * fx, notional = stakeUsd * lev;
+        // stop y objetivo afinados con el libro de órdenes y con lo que suele moverse
+        Engine.Book bk = null;
+        try { bk = Engine.book(c); } catch (Exception ignored) {}
+        double[] d7 = s.d7.clone(); d7[d7.length - 1] = p;
+        Engine.Plan pl = Engine.plan(sg.dir, p, sg.stop, bk, Engine.reach(d7));
+        if (pl == null) return; // el objetivo realista no compensa el riesgo
+        sg.stop = pl.stop;
         double dist = Math.abs(p - sg.stop), sp = dist / p;
         boolean L = sg.dir.equals("long");
-        double tp = L ? p + 2 * dist : p - 2 * dist, fee = notional * 0.001;
+        double tp = pl.tp, tpp = Math.abs(tp - p) / p, fee = notional * 0.001;
         JSONObject snap = new JSONObject();
         snap.put("coin", c); snap.put("id", sg.id); snap.put("dir", sg.dir); snap.put("p", p); snap.put("stop", sg.stop);
         snap.put("tp", tp); snap.put("sp", sp); snap.put("q", notional / p); snap.put("notional", notional); snap.put("lev", lev);
-        snap.put("margin", stakeUsd); snap.put("stakeE", stake); snap.put("fee", fee); snap.put("win", notional * sp * 2);
+        snap.put("margin", stakeUsd); snap.put("stakeE", stake); snap.put("fee", fee); snap.put("win", notional * tpp);
+        snap.put("be", pl.be); snap.put("rr", pl.rr); snap.put("stopWhy", pl.stopWhy); snap.put("tpWhy", pl.tpWhy); snap.put("book", bk != null);
         snap.put("risk", notional * sp); snap.put("ok", sp < 0.8 / lev); snap.put("t", now);
         snap.put("exp", now + (sg.id.equals("A") ? 90 : 60) * 60_000L); snap.put("st", "pending"); snap.put("cur", "USD"); snap.put("prod", "fut");
         act.put(c, snap);
@@ -155,14 +163,14 @@ public class VigiaService extends Service {
         JSONArray log = Store.log(this);
         JSONObject e = new JSONObject();
         e.put("coin", c); e.put("t", now); e.put("s", sg.dir); e.put("p", p); e.put("st", sg.stop); e.put("tp", tp);
-        e.put("r", notional * sp + fee); e.put("w", notional * sp * 2 - fee); e.put("id", sg.id); e.put("cur", "USD");
+        e.put("r", notional * sp + fee); e.put("w", notional * tpp - fee); e.put("be", pl.be); e.put("fee", fee); e.put("id", sg.id); e.put("cur", "USD");
         JSONArray nl = new JSONArray(); nl.put(e); for (int i = 0; i < log.length(); i++) nl.put(log.get(i));
         Store.saveLog(this, nl);
         Store.put(this, "openCoin", c);
         String q = String.format(ES, "%." + Engine.qtyDecimals(c) + "f", notional / p);
         String title = "🟡 " + Engine.coinName(c) + " · " + (L ? "COMPRA (Long)" : "VENDE (Short)") + " · estrategia " + sg.id;
-        String body = (L ? "Compra " : "Vende ") + q + " " + c + " a unos " + money(p) + "\nStop loss: " + money(sg.stop) + "\nTake profit: " + money(tp)
-                + "\nApalancamiento: x" + lev + " (pones " + fmt0(stake) + " €)\nVálida " + (sg.id.equals("A") ? 90 : 60) + " min, mientras el precio no se aleje más de un 0,5 %.";
+        String body = (L ? "Compra " : "Vende ") + q + " " + c + " a unos " + money(p) + "\nStop loss: " + money(sg.stop) + "\nTake profit: " + money(tp) + " (gana " + String.format(ES, "%.1f", pl.rr) + " veces lo que arriesgas)"
+                + "\nApalancamiento: x" + lev + " (pones " + fmt0(stake) + " €)\nVálida " + (sg.id.equals("A") ? 90 : 60) + " min, mientras el precio no se aleje más de un 0,5 %.\nCuando llegue a " + money(pl.be) + ", mueve el stop a la entrada.";
         alert((int) (now % 100000) + 10, title, body);
     }
 
@@ -180,13 +188,27 @@ public class VigiaService extends Service {
             String res = null;
             if (L ? p <= l.optDouble("st") : p >= l.optDouble("st")) res = "stop";
             else if (L ? p >= l.optDouble("tp") : p <= l.optDouble("tp")) res = "tp";
-            if (res == null) continue;
+            if (res == null) {
+                // a mitad de camino (1 vez lo arriesgado): el stop pasa a la entrada y ya no se puede perder
+                if (l.has("be") && !l.optBoolean("beDone") && (L ? p >= l.optDouble("be") : p <= l.optDouble("be"))) {
+                    double ns = L ? l.optDouble("p") * 1.001 : l.optDouble("p") * 0.999;
+                    l.put("st", ns); l.put("beDone", true); l.put("r", 0); ch = true;
+                    JSONObject a = act.optJSONObject(l.optString("coin"));
+                    if (a != null && a.optLong("t") == l.optLong("t")) {
+                        a.put("stop", ns); a.put("beDone", true); act.put(l.optString("coin"), a); Store.saveAct(this, act);
+                        if (a.optString("st").equals("taken"))
+                            alert((int) (now % 100000) + 70000, "🛡 " + l.optString("coin") + ": mueve el stop a la entrada",
+                                    "Ya va a medio camino. Cambia el stop loss en Kraken a " + money(ns) + ": así, pase lo que pase, no pierdes.");
+                    }
+                }
+                continue;
+            }
             l.put("res", res); l.put("ct", now); ch = true;
             JSONObject a = act.optJSONObject(l.optString("coin"));
             if (a != null && a.optLong("t") == l.optLong("t") && a.optString("st").equals("taken")) {
                 a.put("res", res); act.put(l.optString("coin"), a); Store.saveAct(this, act);
-                alert((int) (now % 100000) + 50000, res.equals("tp") ? "✅ " + l.optString("coin") + ": objetivo alcanzado" : "❌ " + l.optString("coin") + ": ha saltado el stop",
-                        res.equals("tp") ? "Ganas unos " + money(l.optDouble("w")) + ". Comprueba en Kraken que se ha cerrado." : "Pierdes unos " + money(l.optDouble("r")) + ". Comprueba en Kraken que se ha cerrado.");
+                alert((int) (now % 100000) + 50000, res.equals("tp") ? "✅ " + l.optString("coin") + ": objetivo alcanzado" : l.optBoolean("beDone") ? "🛡 " + l.optString("coin") + ": cerrada en la entrada" : "❌ " + l.optString("coin") + ": ha saltado el stop",
+                        res.equals("tp") ? "Ganas unos " + money(l.optDouble("w")) + ". Comprueba en Kraken que se ha cerrado." : (l.optBoolean("beDone") ? "Ni ganas ni pierdes (solo comisiones)." : "Pierdes unos " + money(l.optDouble("r")) + ".") + " Comprueba en Kraken que se ha cerrado.");
             }
         }
         if (ch) Store.saveLog(this, log);

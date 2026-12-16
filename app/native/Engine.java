@@ -137,6 +137,99 @@ public class Engine {
         return c == 0 ? 0 : t / c;
     }
 
+
+    // ---------- libro de órdenes (perpetuos de Kraken, público) ----------
+    /** Zonas de 0,1 % de precio con mucho volumen esperando: muros de compra (bids) y de venta (asks). */
+    public static class Wall { public double price, size, mult; public Wall(double p, double s, double m) { price = p; size = s; mult = m; } }
+    public static class Book { public double mid; public java.util.List<Wall> bids = new java.util.ArrayList<>(), asks = new java.util.ArrayList<>(); }
+
+    public static Book book(String coin) throws Exception {
+        JSONObject ob = new JSONObject(get("https://futures.kraken.com/derivatives/api/v3/orderbook?symbol=" + perp(coin))).getJSONObject("orderBook");
+        JSONArray b = ob.getJSONArray("bids"), a = ob.getJSONArray("asks");
+        double bb = 0, ba = Double.MAX_VALUE;
+        for (int i = 0; i < b.length(); i++) bb = Math.max(bb, b.getJSONArray(i).getDouble(0));
+        for (int i = 0; i < a.length(); i++) ba = Math.min(ba, a.getJSONArray(i).getDouble(0));
+        Book k = new Book(); k.mid = (bb + ba) / 2;
+        k.bids = walls(b, k.mid, -1); k.asks = walls(a, k.mid, 1);
+        return k;
+    }
+
+    /** Agrupa en tramos de 0,1 % hasta un 4 % del precio; muro = tramo con 3 veces o más el volumen medio de su lado. */
+    static java.util.List<Wall> walls(JSONArray lv, double mid, int side) throws Exception {
+        int N = 40; double[] sz = new double[N];
+        for (int i = 0; i < lv.length(); i++) {
+            JSONArray x = lv.getJSONArray(i); double pr = x.getDouble(0), q = x.getDouble(1);
+            double d = side * (pr / mid - 1) * 1000; // en tramos de 0,1 %
+            int k = (int) Math.floor(d); if (k < 0 || k >= N) continue;
+            sz[k] += q * pr; // en dólares
+        }
+        double tot = 0; for (double v : sz) tot += v; double mean = tot / N;
+        java.util.List<Wall> out = new java.util.ArrayList<>();
+        // Cerca del precio siempre hay mucho volumen: un muro es un tramo que destaca sobre sus vecinos (3 veces su mediana)
+        // y además sobre la media de todo el lado. Los 3 primeros tramos (0,3 %) no cuentan: es la liquidez normal.
+        for (int k = 3; k < N; k++) {
+            java.util.List<Double> nb = new java.util.ArrayList<>();
+            for (int j = Math.max(0, k - 4); j <= Math.min(N - 1, k + 4); j++) if (j != k) nb.add(sz[j]);
+            java.util.Collections.sort(nb);
+            double med = nb.get(nb.size() / 2);
+            if (mean > 0 && sz[k] >= 3 * Math.max(med, 1e-9) && sz[k] >= 1.5 * mean) {
+                double pr = mid * (1 + side * (k + 0.5) / 1000.0);
+                out.add(new Wall(pr, sz[k], sz[k] / Math.max(med, 1e-9)));
+            }
+        }
+        return out; // ordenados del más cercano al más lejano
+    }
+
+    /** Movimiento típico en unas 6 h (media de |cierre − cierre de 4 velas de 90 min antes|). */
+    public static double reach(double[] d7) {
+        double t = 0; int c = 0;
+        for (int i = Math.max(4, d7.length - 60); i < d7.length; i++) { t += Math.abs(d7[i] - d7[i - 4]); c++; }
+        return c == 0 ? 0 : t / c;
+    }
+
+    /** Plan final de la operación: stop, objetivo y punto para mover el stop a la entrada. null = no merece la pena. */
+    public static class Plan { public double stop, tp, be, rr; public String stopWhy = "", tpWhy = ""; }
+
+    public static Plan plan(String dir, double p, double stop0, Book bk, double reach) {
+        boolean L = dir.equals("long");
+        Plan pl = new Plan(); pl.stop = stop0;
+        double dist = Math.abs(p - stop0);
+        if (bk != null) {
+            // Stop: si hay un muro a nuestro favor entre la entrada y el stop (o justo detrás), el stop va un poco detrás del muro,
+            // donde no lo barren tan fácil. Solo si no lo aleja más de un 30 %.
+            for (Wall w : (L ? bk.bids : bk.asks)) {
+                double wd = Math.abs(p - w.price);
+                if (wd < dist * 0.4 || wd > dist * 1.3) continue;
+                double ns = L ? w.price * 0.9985 : w.price * 1.0015;
+                if (Math.abs(p - ns) <= dist * 1.3) { pl.stop = ns; pl.stopWhy = "Detrás de un muro de " + (L ? "compras" : "ventas") + " de " + usd(w.size) + " en " + px(w.price); break; }
+            }
+        }
+        dist = Math.abs(p - pl.stop);
+        double want = 2 * dist;
+        pl.tpWhy = "2 veces lo que arriesgas";
+        if (reach > 0 && want > 2.2 * reach) { want = 2.2 * reach; pl.tpWhy = "Recortado a lo que suele moverse en unas horas"; }
+        double tp = L ? p + want : p - want;
+        if (bk != null) {
+            // Objetivo: si antes del objetivo hay un muro en contra, se pone justo antes del muro (el precio suele rebotar ahí).
+            for (Wall w : (L ? bk.asks : bk.bids)) {
+                double wd = Math.abs(w.price - p);
+                if (wd >= want) break;
+                if (wd < dist * 0.5) continue; // muy pegado: no cuenta, suele romperse o se mueve
+                if (w.mult < 5) continue;      // solo los muros claros frenan el objetivo
+                tp = L ? w.price * 0.999 : w.price * 1.001;
+                pl.tpWhy = "Justo antes de un muro de " + (L ? "ventas" : "compras") + " de " + usd(w.size);
+                break;
+            }
+        }
+        pl.tp = tp;
+        pl.rr = Math.abs(tp - p) / dist;
+        pl.be = L ? p + dist : p - dist;
+        return pl.rr >= 1.2 ? pl : null;
+    }
+
+    static String px(double v) { return String.format(java.util.Locale.US, v >= 10000 ? "%.0f $" : "%.2f $", v); }
+    static String usd(double v) { return v >= 1e6 ? String.format(java.util.Locale.US, "%.1f M$", v / 1e6) : String.format(java.util.Locale.US, "%.0f mil $", v / 1e3); }
+
     // ---------- estrategias ----------
     public static class Signal { public String id, dir; public double stop; }
 
