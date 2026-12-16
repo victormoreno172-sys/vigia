@@ -37,8 +37,16 @@ public class VigiaPlugin extends Plugin {
         saveSettings(call);
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             ActivityCompat.requestPermissions(getActivity(), new String[]{Manifest.permission.POST_NOTIFICATIONS}, 77);
-        VigiaService.start(getContext());
-        call.resolve();
+        try {
+            Store.putBool(getContext(), "running", true);
+            VigiaService.start(getContext());
+            JSObject r = new JSObject();
+            r.put("ok", true);
+            call.resolve(r);
+        } catch (Exception e) {
+            Store.putBool(getContext(), "running", false);
+            call.reject("No se pudo arrancar el servicio: " + e.getClass().getSimpleName() + " " + e.getMessage());
+        }
     }
 
     @PluginMethod public void stop(PluginCall call) {
