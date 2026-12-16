@@ -374,7 +374,7 @@ function balNow(){const b=+$("bal").value||0,t0=LS.get("vb_balT",0),log=(typeof 
  for(const l of log){if(l.dec!=="taken"||!l.res||(l.ct||l.t)<t0)continue;const v=l.res==="time"?(l.pnl||0):l.res==="tp"?(l.w||0):l.beDone?-(l.fee||0):-(l.r||0);s+=(l.cur||"USD")==="USD"&&fx?v/fx:v}return b+s}
 let lastStake=null,HALT=null;
 // Riesgo: 1 % de la cuenta por operación. Freno: si la cuenta cae un 10 % desde su máximo, se arriesga la mitad hasta volver cerca del máximo.
-const RISK=0.5; // incubación: 0,5 % hasta tener 30 operaciones reales y la revisión del analista
+const RISK=1; // decisión de Bictor (16 dic 2026): fase de prueba al 1 % hasta 30 operaciones reales
 function brakeNow(bn){let pk=Math.max(LS.get("vb_peak",0),bn);LS.set("vb_peak",pk);let on=LS.get("vb_brake",false);if(!on&&bn<pk*0.9)on=true;if(on&&bn>=pk*0.95)on=false;LS.set("vb_brake",on);return{on,pk}}
 // Reglas de parada (fijadas de antemano): 30 operaciones reales con media peor que −0,10, o la cuenta un 20 % por debajo de su máximo
 function haltCheck(bn){const pk=LS.get("vb_peak",bn),log=(typeof NV!=="undefined"&&NV)?NLOG:LS.get("vb_log_eur",[]);const t0=LS.get("vb_haltAck",0);
@@ -388,7 +388,7 @@ function updMeta(bn){const goal=LS.get("vb_goal",250),b0=LS.get("vb_goal0",null)
 function updStake(){const bn=balNow(),pc=Math.min(100,Math.max(0.5,+$("pctA").value||10));
  try{updMeta(bn)}catch(e){}const st=Math.max(1,Math.round(bn*pc)/100);$("stake").value=st;const halt=haltCheck(bn);HALT=halt;$("halt").hidden=!halt;if(halt)$("haltT").textContent="🛑 Cartera parada: "+halt+" No llegarán señales hasta que el analista la revise. Escríbele a Claude en el chat.";const b=brakeNow(bn),rp=RISK*(b.on?0.5:1),risk=bn*rp/100;
  const e=n=>n.toFixed(2).replace(".",",")+" €";
- $("stakeInfo").innerHTML=`Tu cuenta ahora ≈ <b>${e(bn)}</b> → usas hasta <b>${e(st)}</b> de margen por operación. Vigía elige el tamaño y el apalancamiento (máx. x10) para que, si salta el stop, pierdas solo el <b>${String(rp).replace(".",",")} % de la cuenta (≈ ${e(risk)})</b>. Arrancamos al 0,5 % (fase de prueba) hasta tener 30 operaciones reales; después el analista decide si se sube al 1 %.`+(b.on?` <b style="color:var(--dn)">🛑 Freno activado: la cuenta está más de un 10 % por debajo de su máximo (${e(b.pk)}). Se arriesga la mitad hasta volver cerca del máximo.</b>`:"");
+ $("stakeInfo").innerHTML=`Tu cuenta ahora ≈ <b>${e(bn)}</b> → usas hasta <b>${e(st)}</b> de margen por operación. Vigía elige el tamaño y el apalancamiento (máx. x10) para que, si salta el stop, pierdas solo el <b>${String(rp).replace(".",",")} % de la cuenta (≈ ${e(risk)})</b>. Fase de prueba al 1 % hasta tener 30 operaciones reales; después el analista revisa los resultados.`+(b.on?` <b style="color:var(--dn)">🛑 Freno activado: la cuenta está más de un 10 % por debajo de su máximo (${e(b.pk)}). Se arriesga la mitad hasta volver cerca del máximo.</b>`:"");
  const key=st+"|"+rp+"|"+Math.round(bn*100)+"|"+(HALT?1:0);if(lastStake!==key){lastStake=key;try{if(typeof NV!=="undefined"&&NV)NV.settings(settingsObj()).catch(()=>{})}catch(e){}}}
 for(const k of["onA","onB","onC","onD","onG","onH","onI","onJ"]){const v=LS.get("vb4_"+k,null);if(v!=null)$(k).checked=v;$(k).addEventListener("change",()=>LS.set("vb4_"+k,$(k).checked))}
 const layers=Object.assign({ma:true,lv:true,tr:true,rg:true,mk:true,vo:true},LS.get("vb_layers",{}));
