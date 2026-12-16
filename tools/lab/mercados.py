@@ -15,13 +15,13 @@ def stooq(s):
     if len(rows) > 100 and rows[0][0].lower().startswith("date"): return txt
     raise ValueError(txt[:60])
 def yahoo(s):
-    j = json.loads(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(s)}?range=max&interval=1d", 40))
+    j = json.loads(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(s)}?period1=0&period2={int(time.time())}&interval=1d", 40))
     r = j["chart"]["result"][0]; q = r["indicators"]["quote"][0]; out = ["Date,Open,High,Low,Close,Volume"]
     for i, t in enumerate(r["timestamp"]):
         v = [q[k][i] for k in ("open", "high", "low", "close")]
         if None in v: continue
         out.append(time.strftime("%Y-%m-%d", time.gmtime(t)) + "," + ",".join(f"{x:.6g}" for x in v) + f",{q['volume'][i] or 0}")
-    if len(out) < 100: raise ValueError("pocas filas")
+    if len(out) < 1500: raise ValueError("pocas filas")
     return "\n".join(out) + "\n"
 ok = 0
 for name, (s1, s2) in SYM.items():
