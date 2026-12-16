@@ -19,7 +19,7 @@ public class Store {
         try { return new JSONArray(sp(c).getString("log", "[]")); } catch (Exception e) { return new JSONArray(); }
     }
     public static synchronized void saveLog(Context c, JSONArray a) {
-        if (a.length() > 60) { JSONArray b = new JSONArray(); for (int i = 0; i < 60; i++) b.put(a.opt(i)); a = b; }
+        if (a.length() > 500) { JSONArray b = new JSONArray(); for (int i = 0; i < 500; i++) b.put(a.opt(i)); a = b; }
         sp(c).edit().putString("log", a.toString()).apply();
     }
 

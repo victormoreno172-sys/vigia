@@ -154,10 +154,11 @@ public class VigiaService extends Service {
         if (fz != null) Store.put(this, "cd_" + c + fz.id, "" + fz.candle); // cada vela se usa una sola vez
         String no = filter(c, sg, s, p, now, fz != null);
         if (no != null) { skipNote(c, sg, no, now); return; }
-        // tamaño según el dinero por operación (en €) y el apalancamiento
+        // margen = el % de la cuenta que eliges; el tamaño y el apalancamiento los pone Vigía para arriesgar el 1 % de la cuenta
         double stake = Math.max(1, Store.num(this, "stake", 10));
-        int lev = (int) Math.max(1, Math.min(10, Math.round(Store.num(this, "lev", 3))));
-        double stakeUsd = stake * fx, notional = stakeUsd * lev;
+        double bal = Math.max(stake, Store.num(this, "bal", stake * 5));
+        double riskPct = Store.num(this, "riskPct", 1.0) * Store.num(this, "brake", 1.0);
+        double stakeUsd = stake * fx;
         // stop y objetivo afinados con el libro de órdenes y con lo que suele moverse
         Engine.Book bk = null;
         try { bk = Engine.book(c); } catch (Exception ignored) {}
@@ -171,11 +172,16 @@ public class VigiaService extends Service {
         sg.stop = pl.stop;
         double dist = Math.abs(p - sg.stop), sp = dist / p;
         boolean L = sg.dir.equals("long");
-        double tp = pl.tp, tpp = Math.abs(tp - p) / p, fee = notional * 0.001;
+        double riskUsd = bal * fx * riskPct / 100;
+        double notional = riskUsd / (sp + 0.0009); // incluye comisiones y deslizamiento: si salta el stop pierdes ≈ el 1 %
+        int lev = (int) Math.max(1, Math.min(10, Math.ceil(notional / stakeUsd - 1e-9)));
+        if (notional > stakeUsd * lev) notional = stakeUsd * lev; // tope x10: arriesgas algo menos
+        double margin = notional / lev;
+        double tp = pl.tp, tpp = Math.abs(tp - p) / p, fee = notional * 0.0007; // entrada con orden límite (0,02 %) + salida
         JSONObject snap = new JSONObject();
         snap.put("coin", c); snap.put("id", sg.id); snap.put("dir", sg.dir); snap.put("p", p); snap.put("stop", sg.stop);
         snap.put("tp", tp); snap.put("sp", sp); snap.put("q", notional / p); snap.put("notional", notional); snap.put("lev", lev);
-        snap.put("margin", stakeUsd); snap.put("stakeE", stake); snap.put("fee", fee); snap.put("win", notional * tpp);
+        snap.put("margin", margin); snap.put("stakeE", margin / fx); snap.put("lim", p); snap.put("riskPct", riskPct); snap.put("balE", bal); snap.put("fee", fee); snap.put("win", notional * tpp);
         if (!Double.isNaN(pl.be)) snap.put("be", pl.be); snap.put("rr", pl.rr); snap.put("stopWhy", pl.stopWhy); snap.put("tpWhy", pl.tpWhy); snap.put("book", bk != null);
         snap.put("risk", notional * sp); snap.put("ok", sp < 0.8 / lev); snap.put("t", now);
         snap.put("exp", now + valid(sg.id) * 60_000L); snap.put("st", "pending"); snap.put("cur", "USD"); snap.put("prod", "fut");
@@ -190,8 +196,8 @@ public class VigiaService extends Service {
         Store.put(this, "openCoin", c);
         String q = String.format(ES, "%." + Engine.qtyDecimals(c) + "f", notional / p);
         String title = "🟡 " + Engine.coinName(c) + " · " + (L ? "COMPRA (Long)" : "VENDE (Short)") + " · estrategia " + sg.id;
-        String body = (L ? "Compra " : "Vende ") + q + " " + c + " a unos " + money(p) + "\nStop loss: " + money(sg.stop) + "\nTake profit: " + money(tp) + " (gana " + String.format(ES, "%.1f", pl.rr) + " veces lo que arriesgas)"
-                + "\nApalancamiento: x" + lev + " (pones " + fmt0(stake) + " €)\nVálida " + valid(sg.id) + " min, mientras el precio no se aleje más de un 0,5 %." + (Double.isNaN(pl.be) ? "" : "\nCuando llegue a " + money(pl.be) + ", mueve el stop a la entrada.");
+        String body = (L ? "Compra " : "Vende ") + q + " " + c + " con orden LÍMITE a " + money(p) + "\nStop loss: " + money(sg.stop) + "\nTake profit: " + money(tp) + " (gana " + String.format(ES, "%.1f", pl.rr) + " veces lo que arriesgas)"
+                + "\nApalancamiento: x" + lev + " (margen " + fmt0(margin / fx) + " €) · si salta el stop pierdes ≈ " + String.format(ES, "%.1f", riskPct) + " % de la cuenta\nVálida " + valid(sg.id) + " min, mientras el precio no se aleje más de un 0,5 %." + (Double.isNaN(pl.be) ? "" : "\nCuando llegue a " + money(pl.be) + ", mueve el stop a la entrada.");
         alert((int) (now % 100000) + 10, title, body);
     }
 
@@ -271,7 +277,7 @@ public class VigiaService extends Service {
                 }
                 continue;
             }
-            l.put("res", res); l.put("ct", now); ch = true;
+            l.put("res", res); l.put("ct", now); l.put("xp", p); ch = true;
             JSONObject a = act.optJSONObject(l.optString("coin"));
             if (a != null && a.optLong("t") == l.optLong("t") && a.optString("st").equals("taken")) {
                 a.put("res", res); act.put(l.optString("coin"), a); Store.saveAct(this, act);
