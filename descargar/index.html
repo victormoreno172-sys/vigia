@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Descargar Vigía</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f2f2ee);--mut:light-dark(#555,#a8a8a2);--acc:#ffe600;--line:light-dark(#e2e2dc,#33332f)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:32px 20px 48px}
+h1{font-size:30px;line-height:1.15;margin:0 0 6px}p{margin:0 0 14px}.mut{color:var(--mut);font-size:15px}
+.dl{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;margin:22px 0 8px;border-radius:14px;background:var(--acc);color:#111;font-weight:800;font-size:20px;text-decoration:none}
+ol{padding-left:22px;margin:22px 0 0}li{margin:0 0 12px}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+ <h1>Vigía para Android</h1>
+  <a class="dl" href="Vigia.apk" download="Vigia.apk" type="application/vnd.android.package-archive">⬇ Descargar para Android</a>
+ <p class="mut" id="ver"></p>
+ <ol>
+  <li>Cuando termine, toca el archivo <b>Vigia.apk</b> (en la notificación de descarga o en la carpeta Descargas).</li>
+  <li>Si pide permiso para instalar apps de este origen, actívalo y vuelve atrás.</li>
+  <li>Abre Vigía, pulsa <b>▶ Encender</b> y acepta las notificaciones.</li>
+  <li>Si sale el aviso amarillo, pulsa <b>Quitarlo</b> (ahorro de batería) y luego <b>Probar sonido</b>.</li>
+ </ol>
+ <div class="box mut">Avisos automáticos con reglas fijas, no consejo financiero.</div>
+</main>
+<script src="version.js"></script><script>if(window.VER)document.getElementById("ver").textContent=window.VER+" · se instala encima de la anterior sin perder nada"</script>
+</body>
+</html>
