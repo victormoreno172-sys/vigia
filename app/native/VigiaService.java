@@ -234,7 +234,8 @@ public class VigiaService extends Service {
         alert((int) (now % 100000) + 10, title, body);
     }
 
-    /** K: una operación por moneda, máximo 5 abiertas a la vez (en la prueba en papel), riesgo propio (2 %). */
+    /** K: una operación metida por moneda, SIN límite de abiertas (decisión de Bictor, 17 dic 2026), riesgo propio (2 %).
+     *  Solo cuentan las que Bictor ha marcado como «Metida»; las de papel (no metidas o caducadas) no bloquean nada. */
     private void checkK(String c, double[][] k, double p, long now) throws Exception {
         String key = "K:" + c;
         JSONObject act = Store.act(this);
@@ -253,8 +254,7 @@ public class VigiaService extends Service {
         if (ex != null) { String st = ex.optString("st"); if (st.equals("pending") || (st.equals("taken") && !ex.has("res"))) return; }
         Engine.Signal sg = new Engine.Signal(); sg.id = "K"; sg.dir = f.dir; sg.stop = f.stop;
         JSONArray log0 = Store.log(this); int open = 0;
-        for (int i = 0; i < log0.length(); i++) { JSONObject l = log0.getJSONObject(i); if ("K".equals(l.optString("id")) && !l.has("res")) { if (l.optString("coin").equals(c)) return; open++; } }
-        if (open >= 5) { skipNote(c, sg, "Ya hay 5 operaciones K abiertas a la vez (es el máximo para no arriesgar de más si todo el mercado se gira).", now); return; }
+        for (int i = 0; i < log0.length(); i++) { JSONObject l = log0.getJSONObject(i); if ("K".equals(l.optString("id")) && !l.has("res") && "taken".equals(l.optString("dec"))) { if (l.optString("coin").equals(c)) return; open++; } }
         String no = filter(c, sg, null, p, now, true);
         if (no != null) { skipNote(c, sg, no, now); return; }
         double stake = Math.max(1, Store.num(this, "stake", 10));

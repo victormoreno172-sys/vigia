@@ -260,7 +260,7 @@ h2{font-size:22px;margin:0 0 10px}
  </script>
  <section id="kbox" style="margin:16px 0 4px">
   <details class="card" id="kcard" open><summary><h3>K · Ichimoku 4 h · 13 monedas <span class="score" id="kn">—</span></h3><p class="pbt2"><span>Sigue la tendencia en BTC, ETH, SOL, XRP, LTC, DOGE, ADA, DOT, NEAR, LINK, AVAX, BCH y XMR</span></p></summary>
-   <p class="desc">✅ Catálogo de 51 indicadores: lo más robusto. Ganó los 4 años en las monedas grandes y en las 10 de control. Entra cuando las líneas rápidas de Ichimoku se cruzan con el precio por encima (o por debajo) de la nube. Sin objetivo fijo: se cierra cuando la tendencia se da la vuelta (te aviso con «🔄 cierra la operación K»). Stop a 2,5 ATR. Riesgo 2 % por operación y como mucho 5 abiertas a la vez.</p>
+   <p class="desc">✅ Catálogo de 51 indicadores: lo más robusto. Ganó los 4 años en las monedas grandes y en las 10 de control. Entra cuando las líneas rápidas de Ichimoku se cruzan con el precio por encima (o por debajo) de la nube. Sin objetivo fijo: se cierra cuando la tendencia se da la vuelta (te aviso con «🔄 cierra la operación K»). Stop a 2,5 ATR. Riesgo 2 % por operación, sin límite de abiertas (solo cuentan las que marcas como «Metida»).</p>
    <div id="klist"><p class="sub">Ahora no hay ninguna señal K pendiente ni abierta.</p></div>
    <h4 style="margin:14px 0 6px">Cercanía a la señal K en cada moneda</h4>
    <div id="kov" hidden style="position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--ink);overflow:auto;padding:12px 12px 90px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="kovT" style="font-size:16px"></b><button type="button" id="kovX" class="tb" style="font-size:18px;padding:6px 12px">✕</button></div><div id="kovC" style="height:58vh;margin:10px 0"></div><div id="kovI"></div></div>
@@ -599,7 +599,7 @@ function stratJUI(k60,btc60,pu,f){if(!k60||k60.length<300||!btc60)return null;co
  J.need.push("Cuando Bitcoin tira fuerte y esta moneda está quieta, suele ir detrás. Se compra con stop 1,5 ATR y objetivo 3 ATR (máx. 48 h).");return J}
 function renderK(){const box=$("klist");if(!box)return;const on=$("onK").checked;$("kbox").hidden=!on;if(!on)return;
  const items=Object.entries(ACT).filter(([k,s])=>k.startsWith("K:")&&s&&(s.st==="pending"||(s.st==="taken"&&!s.res)));
- const open=(NV?NLOG:[]).filter(l=>l.id==="K"&&!l.res).length;$("kn").textContent=open+"/5 abiertas";
+ const open=(NV?NLOG:[]).filter(l=>l.id==="K"&&!l.res&&l.dec==="taken").length;$("kn").textContent=open+(open===1?" abierta":" abiertas");
  if(!items.length){box.innerHTML='<p class="sub">Ahora no hay ninguna señal K pendiente ni abierta. Cuando salte, te llega la notificación 🟣.</p>';return}
  const F=n=>fmtC(n,"USD");
  box.innerHTML=items.map(([key,s])=>{const L=s.dir==="long",left=Math.max(0,Math.ceil((s.exp-Date.now())/60000)),q=(s.q||0).toLocaleString("es-ES",{maximumFractionDigits:s.p>=1000?4:s.p>=10?2:s.p>=1?1:0});
