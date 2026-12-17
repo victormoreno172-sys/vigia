@@ -220,3 +220,25 @@ def f(k):
             cur = wk[i]; wh, wl = h[i], l[i]
         wh = max(wh, h[i]); wl = min(wl, l[i]); PH[i], PL[i] = ph, pl
     return cu(c, PH), cd(c, PL)
+# --- 17 dic 2026: tres ideas nuevas (Wilder 1978, Keltner/Raschke, Valcu 2004) ---
+@reg("DMI de Wilder: +DI cruza −DI con ADX > 20")
+def f(k):
+    h, l, c = k["h"], k["l"], k["c"]; up = np.r_[0, np.diff(h)]; dn = np.r_[0, -np.diff(l)]
+    pdm = np.where((up > dn) & (up > 0), up, 0.0); mdm = np.where((dn > up) & (dn > 0), dn, 0.0); a = atr(k, 14)
+    def w(x, n=14):
+        o = np.zeros(len(x)); al = 1 / n
+        for i in range(1, len(x)): o[i] = o[i - 1] + al * (x[i] - o[i - 1])
+        return o
+    pdi = 100 * w(pdm) / a; mdi = 100 * w(mdm) / a; dx = 100 * np.abs(pdi - mdi) / np.maximum(pdi + mdi, 1e-12); ax = w(np.nan_to_num(dx))
+    return cu(pdi, mdi) & (ax > 20), cd(pdi, mdi) & (ax > 20)
+@reg("Canal de Keltner (EMA 20 ± 2 ATR): cierre fuera del canal")
+def f(k):
+    c = k["c"]; e = ema(c, 20); a = atr(k, 20); return cu(c, e + 2 * a), cd(c, e - 2 * a)
+@reg("Heikin-Ashi: 2 velas del nuevo color sin mecha en contra tras cambio")
+def f(k):
+    o, h, l, c = k["o"], k["h"], k["l"], k["c"]; hc = (o + h + l + c) / 4; ho = np.zeros(len(c)); ho[0] = (o[0] + c[0]) / 2
+    for i in range(1, len(c)): ho[i] = (ho[i - 1] + hc[i - 1]) / 2
+    hh = np.maximum(h, np.maximum(ho, hc)); hl = np.minimum(l, np.minimum(ho, hc)); g = hc > ho; r = hc < ho
+    gn = g & (np.abs(np.minimum(ho, hc) - hl) < 1e-12 * c + 1e-9 * c); rn = r & (np.abs(hh - np.maximum(ho, hc)) < 1e-9 * c)
+    pg, pr = prev(g.astype(float)).astype(bool), prev(r.astype(float)).astype(bool); p2g, p2r = prev(g.astype(float), 2).astype(bool), prev(r.astype(float), 2).astype(bool)
+    return gn & pg & p2r, rn & pr & p2g

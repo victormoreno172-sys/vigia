@@ -5,6 +5,7 @@
 - `examen.py carpeta salida.json` — examen de un año: comisiones, 4 meses reservados, 3 monedas y ajustes vecinos. ✅ = aprueba.
 - `datos_largo.py carpeta` — baja todas las velas de 1 h desde dic 2022 (4 años).
 - `inventar.py carpeta_larga salida.json` — buscador de estrategias nuevas: busca en años 1-2, valida en el 3 y examina en el 4.
+- `cartera_real.py carpeta_larga` — la cartera REAL con las reglas de la app: riesgo de cada estrategia sobre el saldo, operaciones a la vez (K máx. 5, una por moneda), freno −20 % y parada −35 %; prueba varios niveles de riesgo. Es la cifra que vale para decidir el riesgo (la de revision.py es orientativa: 1 % y sin límites).
 - `revision.py carpeta_larga salida.json` — cómo va la cartera de la app (G, H, I, J; C y D apagadas) en 30, 90, 365 días y 4 años, y el resultado de la cartera del último año.
 - La nota diaria va en `informes/ultimo.json` (y una copia con fecha). Al subirla, la app la enseña sola.
 
@@ -29,3 +30,13 @@ Reglas del analista: no se cambia una estrategia por un mal mes (se juzga con 20
 - `catalogo.py` (51 indicadores/estrategias populares: medias, Hull, KAMA, SAR, Ichimoku, Aroon, Vortex, MACD, TRIX, STC, Elder, regresión, momentum de series temporales, voto de 10 indicadores tipo CTREND, RSI, estocástico, StochRSI, Williams, CCI, MFI, Último, Awesome, Fisher, Connors RSI, Laguerre, WaveTrend, Squeeze Momentum, %B, z-score, OBV, CMF, fuerza de Elder, VWAP, pivotes, Fibonacci, velas…) y `examen_catalogo.py` (4 años en grandes + 10 de control; 1 h, 4 h, 1 día; salidas fijas o con la señal contraria).
 - Resultado: 544 combinaciones, 56 aprueban. Lo que funciona de forma general es SEGUIR LA TENDENCIA saliendo con la señal contraria (lo mismo que dicen los estudios de momentum de series temporales). El mejor: Ichimoku en 4 h (cruce Tenkan/Kijun por encima/debajo de la nube, sale con el cruce contrario, stop 2,5 ATR): grandes +0,85 por operación los 4 años, control +0,43 con 10/10 monedas en positivo; robusto con periodos ×0,7/×1,4 y stops 2–3,5 ATR. Dura de media 12 días; la financiación no le afecta. Los osciladores de reversión (RSI 30/70, estocástico, CCI, Williams, WaveTrend…) NO funcionan.
 - `tendencia.py carpeta` — robustez y cartera del seguimiento de tendencia en 13 monedas. Cartera Ichimoku 13 monedas: con 1 % y máx. 5 abiertas, bache −27 %; con 3 % y máx. 5, bache −63 % (demasiado).
+
+## Riesgo real de la cartera (17 dic 2026, cartera_real.py)
+- Con el riesgo actual (G/H/I 3 %, K 2 % máx. 5) la app habría tocado la PARADA del −35 % dos veces: agosto 2024 y mayo 2026 (peor bache −36 %; sin parada −38 %). Solo K al 2 % con máx. 5 también la toca (−35 %): las 13 monedas giran a la vez y K encadena rachas de hasta −23 R.
+- G/H/I 2 % + K 1 % máx. 5: peor bache −28,6 % en 4 años, sin parada; último año +127 %. G/H/I 2 % + K 1,5 %: −31,4 %. G/H/I 1,5 % + K 1 %: −26,3 %. Propuesta: G/H/I 2 % y K 1 %.
+- Con máx. 5, K coge las 5 primeras monedas que giran: media +0,52 en 4 años, +0,32 en el último año (con 13 abiertas +0,39).
+
+## Ideas del catálogo 17 dic 2026 (examen_catalogo, 36 combinaciones)
+- DMI de Wilder (+DI/−DI con ADX>20): no aprueba en nada.
+- Heikin-Ashi (2 velas sin mecha tras cambio): solo 1 día con salida 1,5/3 (+0,17; control +0,03, 7/10) → flojo, no.
+- Canal de Keltner (EMA 20 ± 2 ATR, cierre fuera): aprueba en 1 h X (+0,23, control +0,06 9/10, 5,4/sem), 4 h T y L (+0,13/+0,18, control 8/10), 1 día T y R. 4 h X da +0,80 pero pierde el año 3. Es otra forma de seguir la tendencia, probablemente muy unida a K. Pendiente (viernes): correlación con K y si suma a la cartera o solo repite.
