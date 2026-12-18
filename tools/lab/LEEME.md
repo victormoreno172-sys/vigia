@@ -40,3 +40,14 @@ Reglas del analista: no se cambia una estrategia por un mal mes (se juzga con 20
 - DMI de Wilder (+DI/−DI con ADX>20): no aprueba en nada.
 - Heikin-Ashi (2 velas sin mecha tras cambio): solo 1 día con salida 1,5/3 (+0,17; control +0,03, 7/10) → flojo, no.
 - Canal de Keltner (EMA 20 ± 2 ATR, cierre fuera): aprueba en 1 h X (+0,23, control +0,06 9/10, 5,4/sem), 4 h T y L (+0,13/+0,18, control 8/10), 1 día T y R. 4 h X da +0,80 pero pierde el año 3. Es otra forma de seguir la tendencia, probablemente muy unida a K. Pendiente (viernes): correlación con K y si suma a la cartera o solo repite.
+
+## Viernes 18 dic 2026: ejecución real, financiación, Keltner y bache a precio de mercado
+- `ejecucion.py carpeta_larga` (K operación a operación con velas de 1 h) y parte nueva de `cartera_real.py` (bache A PRECIO DE MERCADO: cuenta lo latente, que es lo que se ve en Kraken; es más exigente que el de «solo al cerrar»).
+- **Riesgo sin límite de K** (4 años; al cerrar / a mercado, sin parada): actual G/H/I 3 % + K 2 % → −53 % / −60 %, y con parada habría saltado el 08/02/2024. G/H/I 2 % + K 1 % SIN límite ya no vale (−36 % / −43 %): la propuesta del 17 dic era con máx. 5. Sí aguantan: 2 % + 0,7 % sin límite (−30 % / −33,5 %), 2 % + 0,5 % sin límite (−26 % / −29 %) y 2 % + 1 % con máx. 5 (−29 % / −34 %). Propuesta: G/H/I 2 % y K 0,5 % sin límite.
+- **Retraso al entrar en K**: si Bictor tarda 1 h, la regla de la app (2 h o precio a más de 0,5 %) caduca el 49 % de las señales; esas habrían dado +0,34. Con la regla: 700 ops, +0,62, +432 R, Sharpe 1,30. Entrando a mercado con 1 h de retraso y el mismo stop: 966 ops, +0,51, +492 R, Sharpe 1,18. Diferencia +60 R con intervalo 90 % de −68 a +196 → NO demostrada, no se cambia. Entrar a mercado hasta 4 h tarde mantiene la ventaja (+0,51); desde 8 h baja a ≈ +0,4. Poner más margen manteniendo la orden al precio viejo es peor (se pierden las mejores).
+- **Retraso al cerrar K** (con el stop puesto en Kraken): 0–24 h de retraso apenas cambia la media (+0,53 a +0,55). No hace falta madrugar.
+- **Deslizamiento**: K aguanta 0,2 % en la entrada (+0,46) y 0,4 % (+0,40), 8/10 de control.
+- **Financiación real hora a hora** (último año, K): de +0,39 a +0,37; largos +0,13 → +0,10. No es problema. El filtro de la app (0,005 %/h) solo quita 9 operaciones: muestra insuficiente para juzgarlo.
+- **Keltner 4 h frente a K**: correlación 0,84 diaria, 0,89 mensual; peor año 3 y bache mucho mayor; mezclarlos no mejora (Sharpe 1,19 frente a 1,26). DESCARTADO: repite K.
+- Ojo con revision.py: en K las operaciones aún abiertas cuentan con su ganancia latente. Hoy: 90 días +0,95 con ellas (57) y +0,64 solo cerradas (49); 30 días +0,10 y −0,49 (15 cerradas).
+- Límites: velas de 1 h (no se ve la cola de órdenes), una sola historia de 4 años y G/H/I elegidas en parte con esos mismos años; los resultados de cartera simulados son optimistas.

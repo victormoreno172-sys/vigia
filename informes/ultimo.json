@@ -1,12 +1,12 @@
 {
- "fecha": "2026-12-17",
- "titular": "El riesgo actual es demasiado alto: con las reglas reales de la app, la cartera habría tocado la parada del −35 % dos veces (agosto 2024 y mayo 2026). Propongo bajar a 2 % en G/H/I y 1 % en K.",
- "nota": "Hoy he simulado la cartera tal y como la opera la app (riesgo de cada estrategia, máximo 5 operaciones K a la vez, freno y parada) y el resultado es claro: con G, H e I al 3 % y K al 2 % el peor bache llega al −36 %, así que la app se habría parado dos veces en 4 años. El problema es que las 13 monedas de K giran a la vez y encadenan pérdidas. Con G/H/I al 2 % y K al 1 % el peor bache baja al −29 % en 4 años, sin ninguna parada, y el último año habría ganado algo más de un 120 %. Las estrategias van bien: K +0,39 por operación en el año (270 operaciones), G +0,40, H +0,60 e I +0,18; ninguna cumple la regla de apagado. El mercado está en plena caída y muy nervioso: Bitcoin en unos 45.000 $, −30 % en un mes y −42 % en tres, muy por debajo de su media de 200 días, con una volatilidad del 81 % anual (lo normal es ~47 %). En el catálogo he probado 3 indicadores nuevos: el DMI de Wilder y Heikin-Ashi no sirven; el canal de Keltner aprueba, pero es otra forma de seguir la tendencia y antes de proponerlo miraré si suma a K o solo la repite.",
+ "fecha": "2026-12-18",
+ "titular": "⚠️ Con K sin límite de operaciones el riesgo actual es demasiado alto: en la simulación de 4 años la cuenta llega a caer un 60 %. Propongo G/H/I al 2 % y K al 0,5 %, manteniendo K sin límite.",
+ "nota": "He repetido la simulación de la cartera sin el límite de 5 operaciones K y contando también lo que se pierde en las operaciones abiertas, que es lo que ves en Kraken: con el riesgo de ahora (3 % y 2 %) el peor bache llega al −60 % y la parada del −35 % habría saltado ya en febrero de 2024. La propuesta de ayer (2 % y 1 %) estaba calculada con máximo 5 abiertas; sin límite tampoco basta (−43 %), pero con K al 0,5 % el peor bache se queda en −29 %. En el último año, por operación, K lleva +0,39, G +0,40, H +0,60 e I +0,18 veces lo arriesgado; en los últimos 30 días, las 15 operaciones K ya cerradas pierden de media (−0,49), mientras que las 8 abiertas van ganando en conjunto, algo normal en una estrategia de tendencia. Bitcoin sigue claramente bajista, en unos 44.800 $ (−31 % en un mes, −45 % en tres) y muy por debajo de su media de 200 días (69.000 $), con una volatilidad del 81 % anual, casi el doble de lo habitual. Hoy he estudiado la ejecución real de K: si tardas 1 hora en entrar, la app caduca cerca de la mitad de las señales, pero no está demostrado que cambiar esa regla mejore el resultado; tardar en cerrar hasta 24 horas apenas cambia la media, siempre que el stop esté puesto. La financiación casi no resta (de +0,39 a +0,37) y el canal de Keltner queda descartado porque repite lo que ya hace K.",
  "decisiones": [
-  "⚠️ Propuesta: bajar el riesgo a 2 % en G, H e I y a 1 % en K (máximo 5 abiertas). Con el riesgo actual la parada del −35 % habría saltado dos veces; con el nuevo, el peor bache es −29 %.",
-  "Se mantienen activas G, H, I y K; ninguna da negativo en 90 días con 20+ operaciones.",
-  "Mercado muy volátil y bajista: ejecuta las órdenes límite tal cual y no aumentes tamaño a mano.",
-  "Bictor: responde sí o no al cambio de riesgo en el chat; hasta entonces todo sigue igual."
+  "⚠️ Propuesta: bajar el riesgo a 2 % en G, H e I y a 0,5 % en K, sin límite de abiertas. Si prefieres K al 1 %, habría que volver al máximo de 5 (peor bache −34 %, muy justo).",
+  "Se mantienen activas G, H, I y K: ninguna cumple la regla de apagado. No entra ninguna estrategia nueva.",
+  "Se mantiene la caducidad de las señales K (2 horas o precio a más de un 0,5 %).",
+  "Bictor: di sí o no al cambio de riesgo en el chat; hasta entonces todo sigue igual. Deja siempre el stop puesto en Kraken en cada operación."
  ],
  "estrategias": {
   "G": {
@@ -15,27 +15,27 @@
    "esperado": 0.3,
    "d30": {
     "n": 1,
-    "media": 0.96,
+    "media": 1.117,
     "acierto": 1.0,
-    "total": 0.96
+    "total": 1.12
    },
    "d90": {
     "n": 9,
-    "media": 1.95,
+    "media": 1.967,
     "acierto": 0.778,
-    "total": 17.55
+    "total": 17.71
    },
    "d365": {
     "n": 51,
-    "media": 0.397,
+    "media": 0.4,
     "acierto": 0.451,
-    "total": 20.24
+    "total": 20.4
    },
    "todo": {
     "n": 168,
-    "media": 0.335,
+    "media": 0.336,
     "acierto": 0.393,
-    "total": 56.34
+    "total": 56.5
    }
   },
   "H": {
@@ -78,10 +78,10 @@
     "total": 0.0
    },
    "d90": {
-    "n": 4,
-    "media": -0.265,
-    "acierto": 0.25,
-    "total": -1.06
+    "n": 3,
+    "media": -0.536,
+    "acierto": 0.0,
+    "total": -1.61
    },
    "d365": {
     "n": 25,
@@ -130,10 +130,10 @@
    "estado": "apagada",
    "esperado": 0.03,
    "d30": {
-    "n": 18,
-    "media": 0.108,
-    "acierto": 0.389,
-    "total": 1.94
+    "n": 17,
+    "media": 0.177,
+    "acierto": 0.412,
+    "total": 3.0
    },
    "d90": {
     "n": 43,
@@ -188,34 +188,34 @@
    "estado": "activa",
    "esperado": 0.5,
    "d30": {
-    "n": 22,
-    "media": 0.153,
-    "acierto": 0.364,
-    "total": 3.37
+    "n": 23,
+    "media": 0.103,
+    "acierto": 0.348,
+    "total": 2.38
    },
    "d90": {
-    "n": 58,
-    "media": 0.981,
-    "acierto": 0.414,
-    "total": 56.91
+    "n": 57,
+    "media": 0.949,
+    "acierto": 0.386,
+    "total": 54.07
    },
    "d365": {
     "n": 270,
-    "media": 0.394,
+    "media": 0.393,
     "acierto": 0.274,
-    "total": 106.39
+    "total": 106.13
    },
    "todo": {
-    "n": 977,
-    "media": 0.518,
-    "acierto": 0.294,
-    "total": 506.52
+    "n": 967,
+    "media": 0.546,
+    "acierto": 0.297,
+    "total": 527.79
    }
   }
  },
  "cartera_365": {
   "operaciones": 395,
-  "resultado_pct": 335.8,
+  "resultado_pct": 335.5,
   "peor_bache_pct": -46.0
  }
 }
