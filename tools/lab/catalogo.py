@@ -242,3 +242,29 @@ def f(k):
     gn = g & (np.abs(np.minimum(ho, hc) - hl) < 1e-12 * c + 1e-9 * c); rn = r & (np.abs(hh - np.maximum(ho, hc)) < 1e-9 * c)
     pg, pr = prev(g.astype(float)).astype(bool), prev(r.astype(float)).astype(bool); p2g, p2r = prev(g.astype(float), 2).astype(bool), prev(r.astype(float), 2).astype(bool)
     return gn & pg & p2r, rn & pr & p2g
+# --- 19 dic 2026: tres ideas nuevas (Zarattini, Pagani y Barbon 2025; Bill Williams 1995; retroceso dentro de la tendencia de K) ---
+def donchian_voto(k, dias=(5, 10, 20, 30, 60, 90)):
+    """Media de posiciones (+1/0/−1) de varios canales de Donchian: entra al cerrar fuera del canal anterior y sale al perder la mitad del canal."""
+    h, l, c = k["h"], k["l"], k["c"]; tot = np.zeros(len(c))
+    for d in dias:
+        n = max(2, int(round(d * k["bpd"]))); hi = prev(rmax(h, n)); lo = prev(rmin(l, n)); mid = (hi + lo) / 2; p = 0
+        for i in range(len(c)):
+            if c[i] > hi[i]: p = 1
+            elif c[i] < lo[i]: p = -1
+            elif (p > 0 and c[i] < mid[i]) or (p < 0 and c[i] > mid[i]): p = 0
+            tot[i] += p
+    return tot / len(dias)
+@reg("Conjunto de canales de Donchian (5-90 días): la mitad de los votos a favor")
+def f(k): v = donchian_voto(k); return cu(v, lvl(v, 0.49)), cd(v, lvl(v, -0.49))
+def alligator(k, s=1.0):
+    m = (k["h"] + k["l"]) / 2; sm = lambda n: ema(m, 2 * n - 1)   # media suavizada de Wilder; el desplazamiento usa solo valores pasados
+    r = lambda n: max(1, int(round(n * s))); J, T, L = prev(sm(r(13)), r(8)), prev(sm(r(8)), r(5)), prev(sm(r(5)), r(3)); c = k["c"]
+    up = (L > T) & (T > J) & (c > L); dn = (L < T) & (T < J) & (c < L); return up, dn
+@reg("Alligator de Bill Williams: las tres líneas se abren con el precio fuera")
+def f(k): up, dn = alligator(k); return up & ~(np.nan_to_num(prev(up)) > 0), dn & ~(np.nan_to_num(prev(dn)) > 0)
+def kijun_retro(k, s=1.0):
+    h, l, c = k["h"], k["l"], k["c"]; a, b, d = int(9 * s), int(26 * s), int(52 * s); tk = (rmax(h, a) + rmin(l, a)) / 2; kj = (rmax(h, b) + rmin(l, b)) / 2
+    sa = prev((tk + kj) / 2, b); sb = prev((rmax(h, d) + rmin(l, d)) / 2, b)
+    return (tk > kj) & (c > np.fmax(sa, sb)) & (l <= kj) & (c > kj), (tk < kj) & (c < np.fmin(sa, sb)) & (h >= kj) & (c < kj)
+@reg("Ichimoku: retroceso que toca la Kijun y cierra a favor de la tendencia")
+def f(k): return kijun_retro(k)
