@@ -268,3 +268,10 @@ def kijun_retro(k, s=1.0):
     return (tk > kj) & (c > np.fmax(sa, sb)) & (l <= kj) & (c > kj), (tk < kj) & (c < np.fmin(sa, sb)) & (h >= kj) & (c < kj)
 @reg("Ichimoku: retroceso que toca la Kijun y cierra a favor de la tendencia")
 def f(k): return kijun_retro(k)
+# --- 20 dic 2026: momentum «a fuego lento» (Da, Gurun y Warachka 2014, «Frog in the Pan») ---
+def fuego_lento(k, dias=28, um=0.04):
+    """Rentabilidad de N días con camino continuo: muchas velas pequeñas a favor en vez de un solo salto."""
+    c = k["c"]; n = max(10, int(round(dias * k["bpd"]))); r = np.sign(np.diff(c, prepend=c[0])); neto = sma(r, n); mom = c / prev(c, n) - 1
+    up = (mom > 0) & (neto > um); dn = (mom < 0) & (neto < -um); return up & ~(np.nan_to_num(prev(up)) > 0), dn & ~(np.nan_to_num(prev(dn)) > 0)
+@reg("Momentum a fuego lento 28 días (camino continuo, sin saltos)")
+def f(k): return fuego_lento(k)

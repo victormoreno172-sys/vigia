@@ -1,7 +1,7 @@
 """¿Una idea que aprueba el examen SUMA a la cartera o repite lo que ya hace K? Y ¿podría aprobar por suerte?
  - Correlación diaria/mensual con K a precio de mercado, peor bache y Sharpe de K sola frente a mezclas con el mismo riesgo total.
  - Prueba de suerte: la misma señal con las fechas desplazadas al azar (mismo desplazamiento en todas las monedas); ¿cuántas veces aprueba?
-Uso: python3 suma_cartera.py carpeta_datos_largo"""
+Uso: python3 suma_cartera.py carpeta_datos_largo ["trozo del nombre:minutos:salida" ...]   (sin candidatas: las del 19 dic)"""
 import sys, numpy as np
 import examen_catalogo as X, catalogo as CAT, estrategias as E
 X.D = sys.argv[1]; ALL = X.MAJ + X.CTRL; Y = X.Y
@@ -9,6 +9,7 @@ ICH = "Ichimoku: cruce Tenkan/Kijun por encima/debajo de la nube"
 ALI = "Alligator de Bill Williams: las tres líneas se abren con el precio fuera"
 DON = "Conjunto de canales de Donchian (5-90 días): la mitad de los votos a favor"
 CAND = [(ICH, 240, "X"), (ALI, 240, "X"), (ALI, 1440, "L"), (DON, 1440, "L"), (DON, 240, "X")]
+if len(sys.argv) > 2: CAND = CAND[:1] + [(next(n for n in CAT.C if q.split(":")[0] in n), int(q.split(":")[1]), q.split(":")[2]) for q in sys.argv[2:]]
 K = {(c, tf): X.load(c, tf) for c in ALL for tf in (60, 240, 1440)}; AT = {q: E.atr(K[q]) for q in K}
 def senal(name, c, tf):
     L, S = CAT.C[name](K[c, tf]); s = np.zeros(len(L), np.int64); s[np.nan_to_num(L).astype(bool)] = 1; s[np.nan_to_num(S).astype(bool)] = -1; return s
