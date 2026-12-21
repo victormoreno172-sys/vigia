@@ -275,3 +275,7 @@ def fuego_lento(k, dias=28, um=0.04):
     up = (mom > 0) & (neto > um); dn = (mom < 0) & (neto < -um); return up & ~(np.nan_to_num(prev(up)) > 0), dn & ~(np.nan_to_num(prev(dn)) > 0)
 @reg("Momentum a fuego lento 28 días (camino continuo, sin saltos)")
 def f(k): return fuego_lento(k)
+# --- 21 dic 2026: la mejor de las validadas por el buscador (inventar.py) que también gana en las 10 de control ---
+@reg("RSI > 70 con volumen doble de la media (solo largos)")
+def f(k):
+    v = k["v"]; return (rsi(k["c"], 14) > 70) & (v > 2 * prev(sma(v, 50))), np.zeros(len(v), bool)

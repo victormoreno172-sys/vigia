@@ -1,11 +1,11 @@
 {
- "fecha": "2026-12-20",
- "titular": "⚠️ Sigue pendiente bajar el riesgo: con el actual, la simulación de 4 años llega a caer un 60 %. Además, G y H no demuestran ventaja fuera de sus tres monedas. Hoy no entra ninguna estrategia nueva.",
- "nota": "En el último año las cuatro estrategias activas ganan de media por operación: K +0,38, G +0,36, H +0,63 e I +0,18 veces lo arriesgado. El último mes es malo en lo ya cerrado: 15 operaciones K pierden 0,72 de media y las 4 de G y H tocaron el stop; lo compensan 8 K aún abiertas que van ganando, más de la mitad por un solo corto de Ethereum de octubre. Bitcoin está en unos 46.400 $, baja un 25 % en un mes, sigue muy por debajo de su media de 200 días (68.800 $) y se mueve casi el doble de lo normal. Hoy he comparado G, H e I con señales puestas en fechas al azar: en Bitcoin, Ethereum y Solana salen bien, pero ahí es donde las encontramos; en otras 10 monedas, G y H no se distinguen del azar e I se queda cerca de superarlo. También he probado tres ideas de estudios académicos (comprar las monedas fuertes y vender las flojas, comprar Bitcoin de 21 a 23 h UTC y seguir subidas lentas y constantes) y ninguna sirve: la primera depende del día de la semana elegido, a la segunda se la comen las comisiones y la tercera no mejora a K.",
+ "fecha": "2026-12-21",
+ "titular": "⚠️ Sigue pendiente tu decisión de bajar el riesgo: con el actual, la simulación de 4 años llega a caer un 60 %. Hoy no entra ninguna estrategia nueva, pero dejo dos en observación.",
+ "nota": "En el último año las cuatro estrategias activas ganan de media por operación: K +0,39, G +0,36, H +0,63 e I +0,18 veces lo arriesgado. El último mes sigue flojo: las 15 operaciones K ya cerradas pierden 0,72 de media, y lo compensan 8 aún abiertas que en conjunto van ganando, más de la mitad por un solo corto de Ethereum de octubre. Bitcoin está en unos 45.800 $, baja un 21 % en un mes, sigue muy por debajo de su media de 200 días (68.800 $) y se mueve casi el doble de lo normal. Hoy he repasado miles de combinaciones: de las 257 que parecían buenas con datos de años anteriores, solo el 16 % ganó en el último, así que casi todo era suerte. La más prometedora para operar casi a diario (seguir la dirección de los últimos 14 días) gana sumando las 13 monedas, pero falla al cambiar un poco sus ajustes o entrar una hora tarde, y casi siempre apuesta a lo mismo que K. Otra, comprar subidas fuertes con mucho volumen, aguanta mejor los cambios, pero no mejora la cartera.",
  "decisiones": [
   "⚠️ Propuesta pendiente de tu sí o no: bajar el riesgo al 2 % en G, H e I y al 0,5 % en K, sin límite de abiertas. El peor bache simulado pasaría del −60 % al −32 %.",
-  "Variante más prudente: además, G y H al 1 %. El peor bache simulado sería del −30 %, y del −35 % si G y H no tuvieran ventaja (−37 % con la propuesta normal).",
-  "Se mantienen activas G, H, I y K: ninguna cumple la regla de apagado. No entra nada nuevo ni hay «cartera rápida».",
+  "Variante más prudente: además, G y H al 1 %. Peor bache simulado del −30 %, a cambio de ganar menos si todo va como hasta ahora.",
+  "Se mantienen activas G, H, I y K: ninguna cumple la regla de apagado. No hay «cartera rápida»; las dos ideas de hoy quedan en observación, sin dinero, y se juzgarán solo con señales nuevas.",
   "Bictor: responde en el chat «sí», «variante prudente» o «no», y deja siempre el stop puesto en Kraken."
  ],
  "estrategias": {
@@ -78,10 +78,10 @@
     "total": 0.0
    },
    "d90": {
-    "n": 3,
-    "media": -0.536,
+    "n": 1,
+    "media": -0.264,
     "acierto": 0.0,
-    "total": -1.61
+    "total": -0.26
    },
    "d365": {
     "n": 25,
@@ -102,27 +102,27 @@
    "esperado": 0.23,
    "d30": {
     "n": 18,
-    "media": 0.165,
+    "media": 0.108,
     "acierto": 0.389,
-    "total": 2.97
+    "total": 1.95
    },
    "d90": {
     "n": 21,
-    "media": 0.275,
+    "media": 0.226,
     "acierto": 0.429,
-    "total": 5.78
+    "total": 4.75
    },
    "d365": {
     "n": 37,
-    "media": 0.2,
+    "media": 0.173,
     "acierto": 0.405,
-    "total": 7.42
+    "total": 6.39
    },
    "todo": {
     "n": 155,
-    "media": 0.227,
+    "media": 0.22,
     "acierto": 0.432,
-    "total": 35.2
+    "total": 34.17
    }
   },
   "C": {
@@ -131,27 +131,27 @@
    "esperado": 0.03,
    "d30": {
     "n": 19,
-    "media": 0.046,
-    "acierto": 0.368,
-    "total": 0.86
+    "media": -0.114,
+    "acierto": 0.316,
+    "total": -2.17
    },
    "d90": {
-    "n": 45,
-    "media": 0.114,
-    "acierto": 0.4,
-    "total": 5.11
+    "n": 46,
+    "media": 0.088,
+    "acierto": 0.391,
+    "total": 4.06
    },
    "d365": {
-    "n": 174,
-    "media": 0.283,
-    "acierto": 0.46,
-    "total": 49.27
+    "n": 173,
+    "media": 0.293,
+    "acierto": 0.462,
+    "total": 50.61
    },
    "todo": {
-    "n": 673,
-    "media": 0.024,
-    "acierto": 0.373,
-    "total": 15.9
+    "n": 674,
+    "media": 0.022,
+    "acierto": 0.372,
+    "total": 14.85
    }
   },
   "D": {
@@ -190,32 +190,32 @@
    "d30": {
     "n": 22,
     "media": -0.075,
-    "acierto": 0.364,
+    "acierto": 0.318,
     "total": -1.65
    },
    "d90": {
     "n": 58,
-    "media": 0.877,
-    "acierto": 0.397,
-    "total": 50.88
+    "media": 0.882,
+    "acierto": 0.379,
+    "total": 51.18
    },
    "d365": {
     "n": 270,
-    "media": 0.384,
-    "acierto": 0.278,
-    "total": 103.65
+    "media": 0.385,
+    "acierto": 0.274,
+    "total": 103.95
    },
    "todo": {
     "n": 968,
-    "media": 0.542,
-    "acierto": 0.298,
-    "total": 524.72
+    "media": 0.536,
+    "acierto": 0.295,
+    "total": 518.87
    }
   }
  },
  "cartera_365": {
   "operaciones": 394,
-  "resultado_pct": 321.0,
+  "resultado_pct": 322.1,
   "peor_bache_pct": -46.0
  }
 }

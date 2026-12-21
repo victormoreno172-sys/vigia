@@ -1,0 +1,221 @@
+{
+ "fecha": "2026-12-21",
+ "titular": "⚠️ Sigue pendiente tu decisión de bajar el riesgo: con el actual, la simulación de 4 años llega a caer un 60 %. Hoy no entra ninguna estrategia nueva, pero dejo dos en observación.",
+ "nota": "En el último año las cuatro estrategias activas ganan de media por operación: K +0,39, G +0,36, H +0,63 e I +0,18 veces lo arriesgado. El último mes sigue flojo: las 15 operaciones K ya cerradas pierden 0,72 de media, y lo compensan 8 aún abiertas que en conjunto van ganando, más de la mitad por un solo corto de Ethereum de octubre. Bitcoin está en unos 45.800 $, baja un 21 % en un mes, sigue muy por debajo de su media de 200 días (68.800 $) y se mueve casi el doble de lo normal. Hoy he repasado miles de combinaciones: de las 257 que parecían buenas con datos de años anteriores, solo el 16 % ganó en el último, así que casi todo era suerte. La más prometedora para operar casi a diario (seguir la dirección de los últimos 14 días) gana sumando las 13 monedas, pero falla al cambiar un poco sus ajustes o entrar una hora tarde, y casi siempre apuesta a lo mismo que K. Otra, comprar subidas fuertes con mucho volumen, aguanta mejor los cambios, pero no mejora la cartera.",
+ "decisiones": [
+  "⚠️ Propuesta pendiente de tu sí o no: bajar el riesgo al 2 % en G, H e I y al 0,5 % en K, sin límite de abiertas. El peor bache simulado pasaría del −60 % al −32 %.",
+  "Variante más prudente: además, G y H al 1 %. Peor bache simulado del −30 %, a cambio de ganar menos si todo va como hasta ahora.",
+  "Se mantienen activas G, H, I y K: ninguna cumple la regla de apagado. No hay «cartera rápida»; las dos ideas de hoy quedan en observación, sin dinero, y se juzgarán solo con señales nuevas.",
+  "Bictor: responde en el chat «sí», «variante prudente» o «no», y deja siempre el stop puesto en Kraken."
+ ],
+ "estrategias": {
+  "G": {
+   "nombre": "Corto tras calma (4 h)",
+   "estado": "activa",
+   "esperado": 0.3,
+   "d30": {
+    "n": 1,
+    "media": -1.028,
+    "acierto": 0.0,
+    "total": -1.03
+   },
+   "d90": {
+    "n": 9,
+    "media": 1.729,
+    "acierto": 0.667,
+    "total": 15.56
+   },
+   "d365": {
+    "n": 51,
+    "media": 0.358,
+    "acierto": 0.431,
+    "total": 18.25
+   },
+   "todo": {
+    "n": 166,
+    "media": 0.291,
+    "acierto": 0.38,
+    "total": 48.39
+   }
+  },
+  "H": {
+   "nombre": "Corto tras caída brusca (1 h)",
+   "estado": "activa",
+   "esperado": 0.32,
+   "d30": {
+    "n": 3,
+    "media": -1.049,
+    "acierto": 0.0,
+    "total": -3.15
+   },
+   "d90": {
+    "n": 14,
+    "media": 0.564,
+    "acierto": 0.643,
+    "total": 7.89
+   },
+   "d365": {
+    "n": 48,
+    "media": 0.63,
+    "acierto": 0.604,
+    "total": 30.24
+   },
+   "todo": {
+    "n": 213,
+    "media": 0.314,
+    "acierto": 0.484,
+    "total": 66.89
+   }
+  },
+  "I": {
+   "nombre": "Ruptura de 100 velas con vela grande (4 h)",
+   "estado": "activa",
+   "esperado": 0.6,
+   "d30": {
+    "n": 0,
+    "media": null,
+    "acierto": null,
+    "total": 0.0
+   },
+   "d90": {
+    "n": 1,
+    "media": -0.264,
+    "acierto": 0.0,
+    "total": -0.26
+   },
+   "d365": {
+    "n": 25,
+    "media": 0.18,
+    "acierto": 0.32,
+    "total": 4.51
+   },
+   "todo": {
+    "n": 135,
+    "media": 0.597,
+    "acierto": 0.452,
+    "total": 80.65
+   }
+  },
+  "J": {
+   "nombre": "Calma + Bitcoin fuerte (1 h)",
+   "estado": "apagada",
+   "esperado": 0.23,
+   "d30": {
+    "n": 18,
+    "media": 0.108,
+    "acierto": 0.389,
+    "total": 1.95
+   },
+   "d90": {
+    "n": 21,
+    "media": 0.226,
+    "acierto": 0.429,
+    "total": 4.75
+   },
+   "d365": {
+    "n": 37,
+    "media": 0.173,
+    "acierto": 0.405,
+    "total": 6.39
+   },
+   "todo": {
+    "n": 155,
+    "media": 0.22,
+    "acierto": 0.432,
+    "total": 34.17
+   }
+  },
+  "C": {
+   "nombre": "Ruptura tras calma (1 h)",
+   "estado": "apagada",
+   "esperado": 0.03,
+   "d30": {
+    "n": 19,
+    "media": -0.114,
+    "acierto": 0.316,
+    "total": -2.17
+   },
+   "d90": {
+    "n": 46,
+    "media": 0.088,
+    "acierto": 0.391,
+    "total": 4.06
+   },
+   "d365": {
+    "n": 173,
+    "media": 0.293,
+    "acierto": 0.462,
+    "total": 50.61
+   },
+   "todo": {
+    "n": 674,
+    "media": 0.022,
+    "acierto": 0.372,
+    "total": 14.85
+   }
+  },
+  "D": {
+   "nombre": "Retroceso en tendencia (4 h)",
+   "estado": "apagada",
+   "esperado": 0.0,
+   "d30": {
+    "n": 5,
+    "media": 1.388,
+    "acierto": 0.8,
+    "total": 6.94
+   },
+   "d90": {
+    "n": 15,
+    "media": 0.773,
+    "acierto": 0.6,
+    "total": 11.6
+   },
+   "d365": {
+    "n": 88,
+    "media": 0.368,
+    "acierto": 0.466,
+    "total": 32.38
+   },
+   "todo": {
+    "n": 335,
+    "media": -0.009,
+    "acierto": 0.34,
+    "total": -3.16
+   }
+  },
+  "K": {
+   "nombre": "Ichimoku 4 h en 13 monedas",
+   "estado": "activa",
+   "esperado": 0.5,
+   "d30": {
+    "n": 22,
+    "media": -0.075,
+    "acierto": 0.318,
+    "total": -1.65
+   },
+   "d90": {
+    "n": 58,
+    "media": 0.882,
+    "acierto": 0.379,
+    "total": 51.18
+   },
+   "d365": {
+    "n": 270,
+    "media": 0.385,
+    "acierto": 0.274,
+    "total": 103.95
+   },
+   "todo": {
+    "n": 968,
+    "media": 0.536,
+    "acierto": 0.295,
+    "total": 518.87
+   }
+  }
+ },
+ "cartera_365": {
+  "operaciones": 394,
+  "resultado_pct": 322.1,
+  "peor_bache_pct": -46.0
+ }
+}
