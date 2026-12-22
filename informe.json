@@ -1,12 +1,12 @@
 {
  "fecha": "2026-12-22",
- "titular": "⚠️ Sigue pendiente bajar el riesgo (bache del último año −46 %); hoy he probado tres indicadores muy populares y ninguno mejora a K, aunque confirman que su idea funciona.",
+ "titular": "Bictor decide mantener el riesgo actual; hoy he probado tres indicadores muy populares y ninguno mejora a K, aunque confirman que su idea funciona.",
  "nota": "En el último año las cuatro estrategias activas ganan de media por operación: K +0,40, G +0,33, H +0,63 e I +0,18 veces lo arriesgado; el último mes es flojo (K −0,03 en 22 operaciones contando las abiertas, G y H con pocas operaciones y en negativo), algo normal en rachas cortas. Bitcoin está en unos 44.700 $, ha caído un 24 % en un mes y casi la mitad en tres, sigue muy por debajo de su media de 200 días (68.700 $) y se mueve mucho más de lo habitual: es un mercado bajista y nervioso. Hoy he probado tres indicadores muy usados en TradingView y libros: Supertrend, QQE y KST de Pring. QQE en velas de 4 horas aguanta casi cualquier cambio de ajustes y gana en 9 de 10 monedas de control, pero hace prácticamente lo mismo que K (se parecen un 90 %) y peor, así que no suma. Las versiones de 1 hora, que darían operaciones casi diarias, no superan la prueba de suerte. Lo bueno: es otra prueba de que seguir la tendencia en 4 horas, que es lo que hace K, funciona de verdad.",
  "decisiones": [
-  "⚠️ Propuesta pendiente de tu sí o no: bajar el riesgo al 2 % en G, H e I y al 0,5 % en K, sin límite de abiertas. La simulación de 4 años pasaría de caer un 60 % a un 32 %; la revisión del último año ya marca −46 %, por encima del −35 % que fijaste.",
+  "Riesgo: Bictor ha decidido NO bajarlo. Se mantiene G, H e I al 3 % y K al 2 %, con freno al −20 % y parada al −35 %. Ojo: la revisión del último año marca un bache del −46 %, así que la parada puede saltar.",
   "Se mantienen activas G, H, I y K: ninguna cumple la regla de apagado (todas ganan en 90 días y en el año).",
   "Supertrend, QQE y KST quedan descartados: repiten a K o no pasan la prueba de suerte. Sigue sin haber «cartera rápida».",
-  "Bictor: responde en el chat «sí», «variante prudente» (además G y H al 1 %) o «no», y deja siempre el stop puesto en Kraken."
+  "Bictor: deja siempre el stop puesto en Kraken y, si la app se para por el freno o la parada, avísame antes de reanudar."
  ],
  "estrategias": {
   "G": {
