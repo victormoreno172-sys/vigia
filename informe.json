@@ -1,12 +1,12 @@
 {
- "fecha": "2026-12-21",
- "titular": "⚠️ Sigue pendiente tu decisión de bajar el riesgo: con el actual, la simulación de 4 años llega a caer un 60 %. Hoy no entra ninguna estrategia nueva, pero dejo dos en observación.",
- "nota": "En el último año las cuatro estrategias activas ganan de media por operación: K +0,39, G +0,36, H +0,63 e I +0,18 veces lo arriesgado. El último mes sigue flojo: las 15 operaciones K ya cerradas pierden 0,72 de media, y lo compensan 8 aún abiertas que en conjunto van ganando, más de la mitad por un solo corto de Ethereum de octubre. Bitcoin está en unos 45.800 $, baja un 21 % en un mes, sigue muy por debajo de su media de 200 días (68.800 $) y se mueve casi el doble de lo normal. Hoy he repasado miles de combinaciones: de las 257 que parecían buenas con datos de años anteriores, solo el 16 % ganó en el último, así que casi todo era suerte. La más prometedora para operar casi a diario (seguir la dirección de los últimos 14 días) gana sumando las 13 monedas, pero falla al cambiar un poco sus ajustes o entrar una hora tarde, y casi siempre apuesta a lo mismo que K. Otra, comprar subidas fuertes con mucho volumen, aguanta mejor los cambios, pero no mejora la cartera.",
+ "fecha": "2026-12-22",
+ "titular": "⚠️ Sigue pendiente bajar el riesgo (bache del último año −46 %); hoy he probado tres indicadores muy populares y ninguno mejora a K, aunque confirman que su idea funciona.",
+ "nota": "En el último año las cuatro estrategias activas ganan de media por operación: K +0,40, G +0,33, H +0,63 e I +0,18 veces lo arriesgado; el último mes es flojo (K −0,03 en 22 operaciones contando las abiertas, G y H con pocas operaciones y en negativo), algo normal en rachas cortas. Bitcoin está en unos 44.700 $, ha caído un 24 % en un mes y casi la mitad en tres, sigue muy por debajo de su media de 200 días (68.700 $) y se mueve mucho más de lo habitual: es un mercado bajista y nervioso. Hoy he probado tres indicadores muy usados en TradingView y libros: Supertrend, QQE y KST de Pring. QQE en velas de 4 horas aguanta casi cualquier cambio de ajustes y gana en 9 de 10 monedas de control, pero hace prácticamente lo mismo que K (se parecen un 90 %) y peor, así que no suma. Las versiones de 1 hora, que darían operaciones casi diarias, no superan la prueba de suerte. Lo bueno: es otra prueba de que seguir la tendencia en 4 horas, que es lo que hace K, funciona de verdad.",
  "decisiones": [
-  "⚠️ Propuesta pendiente de tu sí o no: bajar el riesgo al 2 % en G, H e I y al 0,5 % en K, sin límite de abiertas. El peor bache simulado pasaría del −60 % al −32 %.",
-  "Variante más prudente: además, G y H al 1 %. Peor bache simulado del −30 %, a cambio de ganar menos si todo va como hasta ahora.",
-  "Se mantienen activas G, H, I y K: ninguna cumple la regla de apagado. No hay «cartera rápida»; las dos ideas de hoy quedan en observación, sin dinero, y se juzgarán solo con señales nuevas.",
-  "Bictor: responde en el chat «sí», «variante prudente» o «no», y deja siempre el stop puesto en Kraken."
+  "⚠️ Propuesta pendiente de tu sí o no: bajar el riesgo al 2 % en G, H e I y al 0,5 % en K, sin límite de abiertas. La simulación de 4 años pasaría de caer un 60 % a un 32 %; la revisión del último año ya marca −46 %, por encima del −35 % que fijaste.",
+  "Se mantienen activas G, H, I y K: ninguna cumple la regla de apagado (todas ganan en 90 días y en el año).",
+  "Supertrend, QQE y KST quedan descartados: repiten a K o no pasan la prueba de suerte. Sigue sin haber «cartera rápida».",
+  "Bictor: responde en el chat «sí», «variante prudente» (además G y H al 1 %) o «no», y deja siempre el stop puesto en Kraken."
  ],
  "estrategias": {
   "G": {
@@ -26,10 +26,10 @@
     "total": 15.56
    },
    "d365": {
-    "n": 51,
-    "media": 0.358,
-    "acierto": 0.431,
-    "total": 18.25
+    "n": 49,
+    "media": 0.333,
+    "acierto": 0.408,
+    "total": 16.33
    },
    "todo": {
     "n": 166,
@@ -61,10 +61,10 @@
     "total": 30.24
    },
    "todo": {
-    "n": 213,
-    "media": 0.314,
-    "acierto": 0.484,
-    "total": 66.89
+    "n": 212,
+    "media": 0.321,
+    "acierto": 0.486,
+    "total": 68.02
    }
   },
   "I": {
@@ -136,10 +136,10 @@
     "total": -2.17
    },
    "d90": {
-    "n": 46,
-    "media": 0.088,
-    "acierto": 0.391,
-    "total": 4.06
+    "n": 45,
+    "media": 0.114,
+    "acierto": 0.4,
+    "total": 5.14
    },
    "d365": {
     "n": 173,
@@ -148,10 +148,10 @@
     "total": 50.61
    },
    "todo": {
-    "n": 674,
-    "media": 0.022,
-    "acierto": 0.372,
-    "total": 14.85
+    "n": 673,
+    "media": 0.024,
+    "acierto": 0.373,
+    "total": 15.99
    }
   },
   "D": {
@@ -159,28 +159,28 @@
    "estado": "apagada",
    "esperado": 0.0,
    "d30": {
-    "n": 5,
-    "media": 1.388,
-    "acierto": 0.8,
-    "total": 6.94
+    "n": 6,
+    "media": 1.488,
+    "acierto": 0.833,
+    "total": 8.93
    },
    "d90": {
-    "n": 15,
-    "media": 0.773,
-    "acierto": 0.6,
-    "total": 11.6
+    "n": 16,
+    "media": 0.849,
+    "acierto": 0.625,
+    "total": 13.59
    },
    "d365": {
-    "n": 88,
-    "media": 0.368,
-    "acierto": 0.466,
-    "total": 32.38
+    "n": 87,
+    "media": 0.384,
+    "acierto": 0.471,
+    "total": 33.45
    },
    "todo": {
-    "n": 335,
-    "media": -0.009,
-    "acierto": 0.34,
-    "total": -3.16
+    "n": 333,
+    "media": 0.006,
+    "acierto": 0.345,
+    "total": 2.03
    }
   },
   "K": {
@@ -189,33 +189,33 @@
    "esperado": 0.5,
    "d30": {
     "n": 22,
-    "media": -0.075,
+    "media": -0.033,
     "acierto": 0.318,
-    "total": -1.65
+    "total": -0.73
    },
    "d90": {
     "n": 58,
-    "media": 0.882,
+    "media": 0.912,
     "acierto": 0.379,
-    "total": 51.18
+    "total": 52.89
    },
    "d365": {
-    "n": 270,
-    "media": 0.385,
-    "acierto": 0.274,
-    "total": 103.95
+    "n": 269,
+    "media": 0.397,
+    "acierto": 0.275,
+    "total": 106.68
    },
    "todo": {
     "n": 968,
-    "media": 0.536,
+    "media": 0.538,
     "acierto": 0.295,
-    "total": 518.87
+    "total": 520.58
    }
   }
  },
  "cartera_365": {
-  "operaciones": 394,
-  "resultado_pct": 322.1,
+  "operaciones": 391,
+  "resultado_pct": 325.0,
   "peor_bache_pct": -46.0
  }
 }
