@@ -279,3 +279,29 @@ def f(k): return fuego_lento(k)
 @reg("RSI > 70 con volumen doble de la media (solo largos)")
 def f(k):
     v = k["v"]; return (rsi(k["c"], 14) > 70) & (v > 2 * prev(sma(v, 50))), np.zeros(len(v), bool)
+# --- 22 dic 2026: tres indicadores muy usados en TradingView y libros (Supertrend de Seban, QQE, KST de Pring) ---
+def st_cambio(k, n=10, m=3.0):
+    d = E.supertrend(k, n, m); p = prev(d); return (d > 0) & (p < 0), (d < 0) & (p > 0)
+@reg("Supertrend (10, 3): cambia de color")
+def f(k): return st_cambio(k)
+def qqe(k, n=14, sf=5, q=4.236):
+    """QQE: RSI suavizado con línea de seguimiento a 4,236 × la volatilidad del propio RSI (Wilder 2n−1)."""
+    r = ema(rsi(k["c"], n), sf); dr = np.abs(r - prev(r)); w = 2 * n - 1; dar = ema(ema(np.nan_to_num(dr), w), w) * q
+    tr = np.full(len(r), np.nan); x = 0.0
+    for i in range(1, len(r)):
+        if r[i] != r[i] or dar[i] != dar[i]: continue
+        if x == 0.0: x = r[i]
+        lo, hi = r[i] - dar[i], r[i] + dar[i]
+        if r[i - 1] > x and r[i] > x: x = max(x, lo)
+        elif r[i - 1] < x and r[i] < x: x = min(x, hi)
+        elif r[i] > x: x = lo
+        else: x = hi
+        tr[i] = x
+    return r, tr
+@reg("QQE (14, 5, 4,236): RSI suavizado cruza su línea de seguimiento a favor del 50")
+def f(k): r, t = qqe(k); return cu(r, t) & (r > 50), cd(r, t) & (r < 50)
+def kst(c, s=1.0):
+    g = lambda n: max(2, int(round(n * s))); roc = lambda n: np.nan_to_num(c / prev(c, g(n)) - 1)
+    k_ = sma(roc(10), g(10)) + 2 * sma(roc(15), g(10)) + 3 * sma(roc(20), g(10)) + 4 * sma(roc(30), g(15)); return k_, sma(np.nan_to_num(k_), g(9))
+@reg("Know Sure Thing (Pring): KST cruza su señal del lado del cero")
+def f(k): a, b = kst(k["c"]); return cu(a, b) & (a > 0), cd(a, b) & (a < 0)
