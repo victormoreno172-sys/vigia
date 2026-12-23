@@ -1,11 +1,11 @@
 {
- "fecha": "2026-12-22",
- "titular": "Bictor decide mantener el riesgo actual; hoy he probado tres indicadores muy populares y ninguno mejora a K, aunque confirman que su idea funciona.",
- "nota": "En el último año las cuatro estrategias activas ganan de media por operación: K +0,40, G +0,33, H +0,63 e I +0,18 veces lo arriesgado; el último mes es flojo (K −0,03 en 22 operaciones contando las abiertas, G y H con pocas operaciones y en negativo), algo normal en rachas cortas. Bitcoin está en unos 44.700 $, ha caído un 24 % en un mes y casi la mitad en tres, sigue muy por debajo de su media de 200 días (68.700 $) y se mueve mucho más de lo habitual: es un mercado bajista y nervioso. Hoy he probado tres indicadores muy usados en TradingView y libros: Supertrend, QQE y KST de Pring. QQE en velas de 4 horas aguanta casi cualquier cambio de ajustes y gana en 9 de 10 monedas de control, pero hace prácticamente lo mismo que K (se parecen un 90 %) y peor, así que no suma. Las versiones de 1 hora, que darían operaciones casi diarias, no superan la prueba de suerte. Lo bueno: es otra prueba de que seguir la tendencia en 4 horas, que es lo que hace K, funciona de verdad.",
+ "fecha": "2026-12-23",
+ "titular": "La cartera sigue en positivo en el año; hoy he comprobado que acercar el stop de K no da más ventaja, solo más riesgo, así que se queda como está.",
+ "nota": "En el último año las cuatro estrategias activas ganan de media por operación: K +0,38, G +0,33, H +0,63 e I +0,18 veces lo arriesgado; el último mes es flojo (K −0,14 en 23 operaciones, G y H con 1 y 3 operaciones en negativo, I sin operaciones), algo normal en rachas cortas. Bitcoin está en unos 47.300 $: rebota un 5 % hoy, pero lleva −23 % en un mes y −44 % en tres, sigue muy por debajo de su media de 200 días (68.700 $) y se mueve casi el doble de lo habitual, así que el mercado sigue bajista y nervioso. Hoy he revisado la gestión de G, H e I (siguen bien como están) y la solidez de K, que aguanta con otros ajustes y en las monedas de control. También he probado si a K le conviene un stop más cercano: parece ganar más por operación, pero es porque obliga a abrir posiciones más grandes; a igual tamaño de posición el resultado es casi el mismo y los baches algo peores, así que no compensa.",
  "decisiones": [
-  "Riesgo: Bictor ha decidido NO bajarlo. Se mantiene G, H e I al 3 % y K al 2 %, con freno al −20 % y parada al −35 %. Ojo: la revisión del último año marca un bache del −46 %, así que la parada puede saltar.",
-  "Se mantienen activas G, H, I y K: ninguna cumple la regla de apagado (todas ganan en 90 días y en el año).",
-  "Supertrend, QQE y KST quedan descartados: repiten a K o no pasan la prueba de suerte. Sigue sin haber «cartera rápida».",
+  "Se mantienen activas G, H, I y K con su gestión actual: ninguna cumple la regla de apagado y el stop de K sigue en 2,5 ATR.",
+  "Riesgo: se mantiene lo decidido por Bictor (G, H e I al 3 %, K al 2 %). Recuerda que la revisión del último año marca un bache del −46 %, por encima de la parada del −35 %.",
+  "Sigue sin haber «cartera rápida»; V y M14 continúan en observación hasta tener suficientes operaciones nuevas.",
   "Bictor: deja siempre el stop puesto en Kraken y, si la app se para por el freno o la parada, avísame antes de reanudar."
  ],
  "estrategias": {
@@ -49,10 +49,10 @@
     "total": -3.15
    },
    "d90": {
-    "n": 14,
-    "media": 0.564,
-    "acierto": 0.643,
-    "total": 7.89
+    "n": 12,
+    "media": 0.834,
+    "acierto": 0.75,
+    "total": 10.0
    },
    "d365": {
     "n": 48,
@@ -101,10 +101,10 @@
    "estado": "apagada",
    "esperado": 0.23,
    "d30": {
-    "n": 18,
-    "media": 0.108,
-    "acierto": 0.389,
-    "total": 1.95
+    "n": 15,
+    "media": -0.265,
+    "acierto": 0.267,
+    "total": -3.97
    },
    "d90": {
     "n": 21,
@@ -130,10 +130,10 @@
    "estado": "apagada",
    "esperado": 0.03,
    "d30": {
-    "n": 19,
-    "media": -0.114,
-    "acierto": 0.316,
-    "total": -2.17
+    "n": 16,
+    "media": -0.505,
+    "acierto": 0.188,
+    "total": -8.08
    },
    "d90": {
     "n": 45,
@@ -148,10 +148,10 @@
     "total": 50.61
    },
    "todo": {
-    "n": 673,
-    "media": 0.024,
-    "acierto": 0.373,
-    "total": 15.99
+    "n": 672,
+    "media": 0.025,
+    "acierto": 0.374,
+    "total": 17.03
    }
   },
   "D": {
@@ -159,28 +159,28 @@
    "estado": "apagada",
    "esperado": 0.0,
    "d30": {
-    "n": 6,
-    "media": 1.488,
-    "acierto": 0.833,
-    "total": 8.93
+    "n": 7,
+    "media": 1.129,
+    "acierto": 0.714,
+    "total": 7.9
    },
    "d90": {
-    "n": 16,
-    "media": 0.849,
-    "acierto": 0.625,
-    "total": 13.59
+    "n": 17,
+    "media": 0.739,
+    "acierto": 0.588,
+    "total": 12.57
    },
    "d365": {
-    "n": 87,
-    "media": 0.384,
-    "acierto": 0.471,
-    "total": 33.45
+    "n": 88,
+    "media": 0.368,
+    "acierto": 0.466,
+    "total": 32.42
    },
    "todo": {
-    "n": 333,
-    "media": 0.006,
-    "acierto": 0.345,
-    "total": 2.03
+    "n": 334,
+    "media": 0.003,
+    "acierto": 0.344,
+    "total": 1.01
    }
   },
   "K": {
@@ -188,34 +188,34 @@
    "estado": "activa",
    "esperado": 0.5,
    "d30": {
-    "n": 22,
-    "media": -0.033,
-    "acierto": 0.318,
-    "total": -0.73
+    "n": 23,
+    "media": -0.144,
+    "acierto": 0.304,
+    "total": -3.3
    },
    "d90": {
-    "n": 58,
-    "media": 0.912,
-    "acierto": 0.379,
-    "total": 52.89
+    "n": 59,
+    "media": 0.838,
+    "acierto": 0.373,
+    "total": 49.45
    },
    "d365": {
-    "n": 269,
-    "media": 0.397,
-    "acierto": 0.275,
-    "total": 106.68
+    "n": 270,
+    "media": 0.382,
+    "acierto": 0.274,
+    "total": 103.25
    },
    "todo": {
-    "n": 968,
-    "media": 0.538,
+    "n": 969,
+    "media": 0.534,
     "acierto": 0.295,
-    "total": 520.58
+    "total": 517.15
    }
   }
  },
  "cartera_365": {
-  "operaciones": 391,
-  "resultado_pct": 325.0,
+  "operaciones": 392,
+  "resultado_pct": 311.3,
   "peor_bache_pct": -46.0
  }
 }
