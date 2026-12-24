@@ -1,11 +1,11 @@
 {
- "fecha": "2026-12-23",
- "titular": "La cartera sigue en positivo en el año; hoy he comprobado que acercar el stop de K no da más ventaja, solo más riesgo, así que se queda como está.",
- "nota": "En el último año las cuatro estrategias activas ganan de media por operación: K +0,38, G +0,33, H +0,63 e I +0,18 veces lo arriesgado; el último mes es flojo (K −0,14 en 23 operaciones, G y H con 1 y 3 operaciones en negativo, I sin operaciones), algo normal en rachas cortas. Bitcoin está en unos 47.300 $: rebota un 5 % hoy, pero lleva −23 % en un mes y −44 % en tres, sigue muy por debajo de su media de 200 días (68.700 $) y se mueve casi el doble de lo habitual, así que el mercado sigue bajista y nervioso. Hoy he revisado la gestión de G, H e I (siguen bien como están) y la solidez de K, que aguanta con otros ajustes y en las monedas de control. También he probado si a K le conviene un stop más cercano: parece ganar más por operación, pero es porque obliga a abrir posiciones más grandes; a igual tamaño de posición el resultado es casi el mismo y los baches algo peores, así que no compensa.",
+ "fecha": "2026-12-24",
+ "titular": "La cartera sigue en positivo en el año; hoy he probado tres indicadores nuevos (IBS, NR7 y Choppiness) y ninguno mejora lo que ya tenemos.",
+ "nota": "En el último año las cuatro estrategias activas ganan de media por operación: K +0,39, G +0,33, H +0,63 e I +0,18 veces lo arriesgado; el último mes es flojo (K −0,13 en 25 operaciones, G y H con 1 y 3 operaciones en negativo, I sin operaciones), algo normal en rachas cortas, y a 90 días todas salvo I (1 sola operación) van bien. Bitcoin está en unos 47.700 $: plano hoy, pero −21 % en un mes y −43 % en tres, muy por debajo de su media de 200 días (68.500 $) y moviéndose casi el doble de lo habitual: mercado bajista y nervioso. Hoy he probado tres ideas de libros y de TradingView que no son «seguir la tendencia»: IBS (comprar cuando la vela cierra cerca de su mínimo), NR7 de Crabel (ruptura de la vela más estrecha de 7) y el Choppiness Index (salida de una zona lateral). NR7 pierde dinero; IBS como operación corta gana tan poco que el azar lo iguala casi una vez de cada diez; y las versiones que sí ganan bien (IBS y Choppiness en 4 h aguantando hasta la señal contraria) resultan ser la misma apuesta que K (se parecen en un 86-93 %), así que no aportan nada nuevo.",
  "decisiones": [
-  "Se mantienen activas G, H, I y K con su gestión actual: ninguna cumple la regla de apagado y el stop de K sigue en 2,5 ATR.",
-  "Riesgo: se mantiene lo decidido por Bictor (G, H e I al 3 %, K al 2 %). Recuerda que la revisión del último año marca un bache del −46 %, por encima de la parada del −35 %.",
-  "Sigue sin haber «cartera rápida»; V y M14 continúan en observación hasta tener suficientes operaciones nuevas.",
+  "Se mantienen activas G, H, I y K con su gestión actual: ninguna cumple la regla de apagado.",
+  "Riesgo: se mantiene lo decidido por Bictor (G, H e I al 3 %, K al 2 %). La revisión del último año sigue marcando un bache del −46 %, por encima de la parada del −35 %.",
+  "Descartados IBS, NR7 y Choppiness; sigue sin haber «cartera rápida». V y M14 continúan en observación.",
   "Bictor: deja siempre el stop puesto en Kraken y, si la app se para por el freno o la parada, avísame antes de reanudar."
  ],
  "estrategias": {
@@ -90,10 +90,10 @@
     "total": 4.51
    },
    "todo": {
-    "n": 135,
-    "media": 0.597,
-    "acierto": 0.452,
-    "total": 80.65
+    "n": 134,
+    "media": 0.607,
+    "acierto": 0.448,
+    "total": 81.4
    }
   },
   "J": {
@@ -159,10 +159,10 @@
    "estado": "apagada",
    "esperado": 0.0,
    "d30": {
-    "n": 7,
-    "media": 1.129,
-    "acierto": 0.714,
-    "total": 7.9
+    "n": 6,
+    "media": 0.986,
+    "acierto": 0.667,
+    "total": 5.91
    },
    "d90": {
     "n": 17,
@@ -188,34 +188,34 @@
    "estado": "activa",
    "esperado": 0.5,
    "d30": {
-    "n": 23,
-    "media": -0.144,
-    "acierto": 0.304,
+    "n": 25,
+    "media": -0.132,
+    "acierto": 0.36,
     "total": -3.3
    },
    "d90": {
     "n": 59,
-    "media": 0.838,
-    "acierto": 0.373,
-    "total": 49.45
+    "media": 0.841,
+    "acierto": 0.39,
+    "total": 49.6
    },
    "d365": {
-    "n": 270,
-    "media": 0.382,
-    "acierto": 0.274,
-    "total": 103.25
+    "n": 269,
+    "media": 0.394,
+    "acierto": 0.283,
+    "total": 105.98
    },
    "todo": {
-    "n": 969,
-    "media": 0.534,
-    "acierto": 0.295,
-    "total": 517.15
+    "n": 971,
+    "media": 0.519,
+    "acierto": 0.297,
+    "total": 503.88
    }
   }
  },
  "cartera_365": {
-  "operaciones": 392,
-  "resultado_pct": 311.3,
+  "operaciones": 391,
+  "resultado_pct": 322.7,
   "peor_bache_pct": -46.0
  }
 }
