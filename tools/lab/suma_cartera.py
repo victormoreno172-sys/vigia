@@ -24,7 +24,7 @@ def diaria(tf, ex, sg):
     """R ganada o perdida cada día (cuenta lo latente) sumando las 13 monedas."""
     v = np.zeros(nd); n = 0
     for c in ALL:
-        k = K[c, tf]; s = sg[c]; slm = 2.5 if ex == "X" else X.EXITS[ex][0]; tpm = None if ex == "X" else X.EXITS[ex][1]; hold = 10**9 if ex == "X" else {240: 30, 1440: 20}[tf]
+        k = K[c, tf]; s = sg[c]; slm = 2.5 if ex == "X" else X.EXITS[ex][0]; tpm = None if ex == "X" else X.EXITS[ex][1]; hold = 10**9 if ex == "X" else {60: 48, 240: 30, 1440: 20}[tf]
         ti, r = ops(c, tf, s, ex); n += len(ti); h, l, cl = k["h"], k["l"], k["c"]
         for i, rr in zip(ti, r):
             d = s[i]; e = cl[i]; sl = AT[c, tf][i] * slm; j = i + 1

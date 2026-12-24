@@ -305,3 +305,23 @@ def kst(c, s=1.0):
     k_ = sma(roc(10), g(10)) + 2 * sma(roc(15), g(10)) + 3 * sma(roc(20), g(10)) + 4 * sma(roc(30), g(15)); return k_, sma(np.nan_to_num(k_), g(9))
 @reg("Know Sure Thing (Pring): KST cruza su señal del lado del cero")
 def f(k): a, b = kst(k["c"]); return cu(a, b) & (a > 0), cd(a, b) & (a < 0)
+# --- 24 dic 2026: tres ideas que NO son seguir la tendencia (Connors/Alvarez, Crabel 1990, Dreiss) ---
+def ibs_rev(k, um=0.2, n=200):
+    """Internal Bar Strength: cierre cerca del mínimo de la vela (IBS < um) dentro de tendencia alcista (precio > media n) → compra; simétrico en corto."""
+    h, l, c = k["h"], k["l"], k["c"]; ibs = (c - l) / np.maximum(h - l, 1e-12); m = sma(c, n)
+    return (ibs < um) & (c > m), (ibs > 1 - um) & (c < m)
+@reg("IBS: cierre en el 20 % bajo de la vela a favor de la media de 200 (reversión corta)")
+def f(k): return ibs_rev(k)
+def nr7(k, n=7):
+    """Crabel: la vela anterior es la de rango más estrecho de las últimas n; entra al cerrar fuera de su máximo/mínimo."""
+    h, l, c = k["h"], k["l"], k["c"]; r = h - l; es = r <= rmin(r, n) + 1e-12; pe = prev(es.astype(float)) > 0
+    return pe & (c > prev(h)), pe & (c < prev(l))
+@reg("NR7 de Crabel: ruptura de la vela más estrecha de 7")
+def f(k): return nr7(k)
+def chop_sale(k, n=14, um=38.2):
+    """Choppiness Index (Dreiss): pasa de mercado lateral a tendencia (cruza por debajo de 38,2); dirección = signo del cambio de n velas."""
+    h, l, c = k["h"], k["l"], k["c"]; tr = np.maximum(h - l, np.maximum(np.abs(h - prev(c)), np.abs(l - prev(c))))
+    ch = 100 * np.log10(np.maximum(sma(np.nan_to_num(tr), n) * n, 1e-12) / np.maximum(rmax(h, n) - rmin(l, n), 1e-12)) / np.log10(n)
+    x = cd(ch, lvl(ch, um)); mo = c - prev(c, n); return x & (mo > 0), x & (mo < 0)
+@reg("Choppiness Index (Dreiss): sale de la zona lateral (<38,2) a favor del movimiento de 14 velas")
+def f(k): return chop_sale(k)
