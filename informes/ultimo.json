@@ -1,12 +1,12 @@
 {
- "fecha": "2026-12-24",
- "titular": "La cartera sigue en positivo en el año; hoy he probado tres indicadores nuevos (IBS, NR7 y Choppiness) y ninguno mejora lo que ya tenemos.",
- "nota": "En el último año las cuatro estrategias activas ganan de media por operación: K +0,39, G +0,33, H +0,63 e I +0,18 veces lo arriesgado; el último mes es flojo (K −0,13 en 25 operaciones, G y H con 1 y 3 operaciones en negativo, I sin operaciones), algo normal en rachas cortas, y a 90 días todas salvo I (1 sola operación) van bien. Bitcoin está en unos 47.700 $: plano hoy, pero −21 % en un mes y −43 % en tres, muy por debajo de su media de 200 días (68.500 $) y moviéndose casi el doble de lo habitual: mercado bajista y nervioso. Hoy he probado tres ideas de libros y de TradingView que no son «seguir la tendencia»: IBS (comprar cuando la vela cierra cerca de su mínimo), NR7 de Crabel (ruptura de la vela más estrecha de 7) y el Choppiness Index (salida de una zona lateral). NR7 pierde dinero; IBS como operación corta gana tan poco que el azar lo iguala casi una vez de cada diez; y las versiones que sí ganan bien (IBS y Choppiness en 4 h aguantando hasta la señal contraria) resultan ser la misma apuesta que K (se parecen en un 86-93 %), así que no aportan nada nuevo.",
+ "fecha": "2026-12-25",
+ "titular": "Cartera sin cambios; ningún filtro de mercado mejora a K y frenar K cuando BTC está muy nervioso promete pero aún no es fiable",
+ "nota": "La cartera del último año va +327 % en la simulación, pero su peor bache sigue en −46 %, por encima del −35 % que Bictor marcó como parada. K (Ichimoku en 13 monedas) está casi plana en 30 días (−0,05 por operación, 26 operaciones) y bien en 90 días (+0,87, 59); G (+1,73, 9) y H (+0,83, 12) ganan en 90 días con pocas operaciones, e I no ha operado en 90 días. BTC está en unos 49.800 $, rebota un 4 % hoy pero cae un 15 % en 30 días y un 41 % en 90, muy por debajo de su media de 200 días (≈ 68.500 $), con una volatilidad de unos 84 % anual, casi el doble de lo normal. Hoy he estudiado si K mejora operando solo cuando el «ambiente» acompaña (5 filtros: tendencia de BTC, tendencia de la moneda, volatilidad, amplitud del mercado y fuerza de tendencia): ninguno aprueba, porque quitan justo las entradas de los giros, que son de las que más ganan. También he probado bajar el riesgo de K cuando BTC está mucho más nervioso de lo habitual: mejora la relación ganancia/riesgo en todas las versiones, pero la bajada del bache depende demasiado del ajuste elegido, así que queda en observación.",
  "decisiones": [
-  "Se mantienen activas G, H, I y K con su gestión actual: ninguna cumple la regla de apagado.",
-  "Riesgo: se mantiene lo decidido por Bictor (G, H e I al 3 %, K al 2 %). La revisión del último año sigue marcando un bache del −46 %, por encima de la parada del −35 %.",
-  "Descartados IBS, NR7 y Choppiness; sigue sin haber «cartera rápida». V y M14 continúan en observación.",
-  "Bictor: deja siempre el stop puesto en Kraken y, si la app se para por el freno o la parada, avísame antes de reanudar."
+  "Se mantienen K, G, H e I con el mismo riesgo y la misma gestión; J, C, D, A y B siguen apagadas.",
+  "Filtros de régimen para K (tendencia de BTC o de la moneda, volatilidad, amplitud, ADX): descartados.",
+  "«Freno por volatilidad» (K a menos riesgo cuando la volatilidad de BTC dobla la normal, hoy sería medio riesgo): en observación, se revisa en un mes; no se propone todavía.",
+  "Aviso de riesgo: el peor bache simulado del último año es −46 % (más que la parada del −35 %); Bictor decidió el 22/12 mantener el riesgo, no hace falta que haga nada."
  ],
  "estrategias": {
   "G": {
@@ -61,10 +61,10 @@
     "total": 30.24
    },
    "todo": {
-    "n": 212,
-    "media": 0.321,
-    "acierto": 0.486,
-    "total": 68.02
+    "n": 211,
+    "media": 0.313,
+    "acierto": 0.483,
+    "total": 66.06
    }
   },
   "I": {
@@ -78,10 +78,10 @@
     "total": 0.0
    },
    "d90": {
-    "n": 1,
-    "media": -0.264,
-    "acierto": 0.0,
-    "total": -0.26
+    "n": 0,
+    "media": null,
+    "acierto": null,
+    "total": 0.0
    },
    "d365": {
     "n": 25,
@@ -148,10 +148,10 @@
     "total": 50.61
    },
    "todo": {
-    "n": 672,
-    "media": 0.025,
-    "acierto": 0.374,
-    "total": 17.03
+    "n": 669,
+    "media": 0.017,
+    "acierto": 0.371,
+    "total": 11.18
    }
   },
   "D": {
@@ -188,34 +188,34 @@
    "estado": "activa",
    "esperado": 0.5,
    "d30": {
-    "n": 25,
-    "media": -0.132,
-    "acierto": 0.36,
-    "total": -3.3
+    "n": 26,
+    "media": -0.054,
+    "acierto": 0.385,
+    "total": -1.39
    },
    "d90": {
     "n": 59,
-    "media": 0.841,
-    "acierto": 0.39,
-    "total": 49.6
+    "media": 0.872,
+    "acierto": 0.407,
+    "total": 51.45
    },
    "d365": {
-    "n": 269,
+    "n": 271,
     "media": 0.394,
-    "acierto": 0.283,
-    "total": 105.98
+    "acierto": 0.284,
+    "total": 106.87
    },
    "todo": {
-    "n": 971,
+    "n": 973,
     "media": 0.519,
     "acierto": 0.297,
-    "total": 503.88
+    "total": 505.2
    }
   }
  },
  "cartera_365": {
-  "operaciones": 391,
-  "resultado_pct": 322.7,
+  "operaciones": 393,
+  "resultado_pct": 326.5,
   "peor_bache_pct": -46.0
  }
 }
