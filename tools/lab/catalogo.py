@@ -325,3 +325,27 @@ def chop_sale(k, n=14, um=38.2):
     x = cd(ch, lvl(ch, um)); mo = c - prev(c, n); return x & (mo > 0), x & (mo < 0)
 @reg("Choppiness Index (Dreiss): sale de la zona lateral (<38,2) a favor del movimiento de 14 velas")
 def f(k): return chop_sale(k)
+# --- 26 dic 2026: falsas rupturas y pánico (Raschke y Connors 1995; Larry Williams; ChrisMoody/TradingView) ---
+def turtle_soup(k, n=20, sep=4):
+    """Turtle Soup (Street Smarts): la vela hace mínimo nuevo de n velas, el mínimo anterior de n velas tiene al menos sep velas,
+    y la vela CIERRA de nuevo por encima de ese mínimo anterior (ruptura falsa) → largo; simétrico en corto."""
+    h, l, c = k["h"], k["l"], k["c"]; lo = prev(rmin(l, n)); hi = prev(rmax(h, n))
+    # el mínimo de n velas fue marcado hace >= sep velas: el mínimo de las sep velas previas está por encima del mínimo de n
+    lo_sep_ok = prev(rmin(l, sep)) > lo + 1e-12; hi_sep_ok = prev(rmax(h, sep)) < hi - 1e-12
+    return (l < lo) & (c > lo) & lo_sep_ok, (h > hi) & (c < hi) & hi_sep_ok
+@reg("Turtle Soup (Raschke y Connors): mínimo nuevo de 20 que cierra otra vez dentro (ruptura falsa)")
+def f(k): return turtle_soup(k)
+def williams_vb(k, kk=0.5):
+    """Ruptura de volatilidad de Larry Williams: la vela sube desde su apertura más de kk × el rango de la vela anterior."""
+    o, h, l, c = k["o"], k["h"], k["l"], k["c"]; r = prev(h - l); return c > o + kk * r, c < o - kk * r
+@reg("Ruptura de volatilidad de Larry Williams (cierre > apertura + 0,5 × rango anterior)")
+def f(k): return williams_vb(k)
+def vix_fix(k, n=22, bb=20, m=2.0):
+    """Williams Vix Fix (VIX sintético): (máx. de cierres de n − mínimo)/máx. Pánico = WVF sobre su banda de Bollinger superior.
+    Largo cuando el pánico TERMINA (la vela anterior estaba en pánico y esta no). Corto: lo mismo con la euforia (inverso)."""
+    h, l, c = k["h"], k["l"], k["c"]; w = np.nan_to_num((rmax(c, n) - l) / np.maximum(rmax(c, n), 1e-12) * 100)
+    ub = sma(w, bb) + m * std(w, bb); pan = np.nan_to_num(w - ub) > 0
+    wi = np.nan_to_num((h - rmin(c, n)) / np.maximum(rmin(c, n), 1e-12) * 100); ubi = sma(wi, bb) + m * std(wi, bb); eu = np.nan_to_num(wi - ubi) > 0
+    return (prev(pan.astype(float)) > 0) & ~pan, (prev(eu.astype(float)) > 0) & ~eu
+@reg("Williams Vix Fix: termina el pánico (largo) / la euforia (corto)")
+def f(k): return vix_fix(k)
