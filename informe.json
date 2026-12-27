@@ -1,10 +1,10 @@
 {
- "fecha": "2026-12-26",
- "titular": "Cartera sin cambios; tres ideas de «ruptura falsa» y «pánico» (Turtle Soup, Larry Williams, Vix Fix) no ganan de forma fiable",
- "nota": "La cartera del último año va +319 % en la simulación, pero su peor bache sigue en −46 %, por encima del −35 % de parada que marcó Bictor. K (Ichimoku en 13 monedas) está casi plana en 30 días (−0,13 por operación, 26 operaciones) y bien en 90 días (+0,84, 59); G (+2,41, 7) y H (+0,78, 13) ganan en 90 días con pocas operaciones, e I no ha operado en 90 días (+0,18 en el año). BTC está en unos 48.900 $, baja un 2 % hoy, un 19 % en 30 días y un 42 % en 90, muy por debajo de su media de 200 días (≈ 68.400 $), con una volatilidad de unos 83 % anual frente al 47 % normal. Hoy he probado tres ideas clásicas que intentan ganar cuando el mercado engaña o entra en pánico: la «Turtle Soup» de Raschke y Connors (comprar cuando el precio rompe un mínimo y vuelve a entrar), la ruptura de volatilidad de Larry Williams y el «Vix Fix» (un medidor de miedo de TradingView). En 167 pruebas (con ajustes vecinos) solo aprueban 4, menos de lo que aprobaría el puro azar, y ninguna versión original gana con claridad: descartadas.",
+ "fecha": "2026-12-27",
+ "titular": "Cartera sin cambios; Mass Index, curva de Coppock y RVI de Ehlers no superan el examen",
+ "nota": "La cartera del último año va +316 % en la simulación, pero su peor bache sigue en −46 %, por encima del −35 % de parada que marcó Bictor. K (Ichimoku en 13 monedas) está algo floja en 30 días (−0,19 por operación, 26 operaciones) y bien en 90 días (+0,80, 61); G (+2,41, 7) y H (+0,74, 13) ganan en 90 días con pocas operaciones, e I no ha operado en 90 días (+0,18 en el año). BTC está en unos 49.400 $, plano hoy, un 20 % por debajo de hace 30 días y un 40 % de hace 90, muy por debajo de su media de 200 días (≈ 68.400 $), con una volatilidad de unos 82 % anual frente al 47 % normal. Hoy he probado tres indicadores clásicos nuevos: el Mass Index de Dorsey (avisa de giros cuando el tamaño de las velas se dispara), la curva de Coppock (momentum lento) y el Relative Vigor Index de Ehlers (oscilador de vuelta). Mass Index y RVI pierden en casi todo; Coppock solo aprueba en 4 h saliendo con la señal contraria, ganando mucho menos que K y fallando en 3 de 4 ajustes vecinos: descartados los tres.",
  "decisiones": [
   "Se mantienen K, G, H e I con el mismo riesgo y la misma gestión; J, C, D, A y B siguen apagadas.",
-  "Turtle Soup, ruptura de Larry Williams y Williams Vix Fix: descartadas (las versiones originales no aprueban; las 4 que pasan son de ajustes sueltos y ganan muy poco). Tampoco sirven de «cartera rápida».",
+  "Mass Index, curva de Coppock y Relative Vigor Index: descartados (2 de 80 pruebas aprueban, menos que el azar; Coppock es una tendencia lenta peor que K). Tampoco sirven de «cartera rápida».",
   "Aviso de riesgo que sigue en pie: el peor bache simulado del último año es −46 %, por encima de la parada del −35 % (Bictor decidió el 22/12 mantener el riesgo).",
   "Bictor: nada que hacer hoy; seguir ejecutando las señales de K, G, H e I como hasta ahora."
  ],
@@ -44,27 +44,27 @@
    "esperado": 0.32,
    "d30": {
     "n": 4,
-    "media": -0.74,
-    "acierto": 0.25,
-    "total": -2.96
+    "media": -0.868,
+    "acierto": 0.0,
+    "total": -3.47
    },
    "d90": {
     "n": 13,
-    "media": 0.784,
-    "acierto": 0.769,
-    "total": 10.19
+    "media": 0.744,
+    "acierto": 0.692,
+    "total": 9.68
    },
    "d365": {
-    "n": 49,
-    "media": 0.621,
-    "acierto": 0.612,
-    "total": 30.43
+    "n": 48,
+    "media": 0.646,
+    "acierto": 0.604,
+    "total": 31.0
    },
    "todo": {
     "n": 212,
-    "media": 0.313,
-    "acierto": 0.486,
-    "total": 66.25
+    "media": 0.31,
+    "acierto": 0.481,
+    "total": 65.73
    }
   },
   "I": {
@@ -101,10 +101,10 @@
    "estado": "apagada",
    "esperado": 0.23,
    "d30": {
-    "n": 15,
-    "media": -0.265,
-    "acierto": 0.267,
-    "total": -3.97
+    "n": 10,
+    "media": -0.771,
+    "acierto": 0.1,
+    "total": -7.71
    },
    "d90": {
     "n": 21,
@@ -130,10 +130,10 @@
    "estado": "apagada",
    "esperado": 0.03,
    "d30": {
-    "n": 16,
-    "media": -0.505,
-    "acierto": 0.188,
-    "total": -8.08
+    "n": 14,
+    "media": -0.641,
+    "acierto": 0.143,
+    "total": -8.97
    },
    "d90": {
     "n": 43,
@@ -159,16 +159,16 @@
    "estado": "apagada",
    "esperado": 0.0,
    "d30": {
-    "n": 8,
-    "media": 0.484,
-    "acierto": 0.5,
-    "total": 3.87
+    "n": 7,
+    "media": 0.269,
+    "acierto": 0.429,
+    "total": 1.88
    },
    "d90": {
-    "n": 19,
-    "media": 0.554,
-    "acierto": 0.526,
-    "total": 10.52
+    "n": 17,
+    "media": 0.387,
+    "acierto": 0.471,
+    "total": 6.58
    },
    "d365": {
     "n": 90,
@@ -189,33 +189,33 @@
    "esperado": 0.5,
    "d30": {
     "n": 26,
-    "media": -0.13,
-    "acierto": 0.346,
-    "total": -3.39
+    "media": -0.194,
+    "acierto": 0.308,
+    "total": -5.04
    },
    "d90": {
-    "n": 59,
-    "media": 0.838,
-    "acierto": 0.39,
-    "total": 49.45
+    "n": 61,
+    "media": 0.796,
+    "acierto": 0.377,
+    "total": 48.54
    },
    "d365": {
-    "n": 271,
-    "media": 0.387,
-    "acierto": 0.28,
-    "total": 104.87
+    "n": 272,
+    "media": 0.38,
+    "acierto": 0.276,
+    "total": 103.49
    },
    "todo": {
-    "n": 973,
-    "media": 0.517,
-    "acierto": 0.296,
-    "total": 503.21
+    "n": 975,
+    "media": 0.494,
+    "acierto": 0.295,
+    "total": 481.87
    }
   }
  },
  "cartera_365": {
   "operaciones": 394,
-  "resultado_pct": 318.9,
+  "resultado_pct": 315.5,
   "peor_bache_pct": -46.0
  }
 }
