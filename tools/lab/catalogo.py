@@ -349,3 +349,26 @@ def vix_fix(k, n=22, bb=20, m=2.0):
     return (prev(pan.astype(float)) > 0) & ~pan, (prev(eu.astype(float)) > 0) & ~eu
 @reg("Williams Vix Fix: termina el pánico (largo) / la euforia (corto)")
 def f(k): return vix_fix(k)
+def mass_index(k, n=25, e=9, alto=27.0, bajo=26.5, mira=20, tend=9):
+    """Mass Index de Donald Dorsey (1992): suma de n velas de EMA(rango)/EMA(EMA(rango)). «Joroba de giro»: el índice pasa de
+    alto (27) y luego baja de bajo (26,5) en menos de mira velas. Dirección: contra la EMA de tend velas (giro): si bajaba → largo."""
+    r = k["h"] - k["l"]; e1 = ema(r, e); ratio = e1 / np.maximum(ema(e1, e), 1e-12)
+    mi = sma(ratio, n) * n; joroba = rmax(np.nan_to_num(mi), mira) > alto; giro = cd(mi, lvl(mi, bajo)) & joroba
+    m = ema(k["c"], tend); baja = m < prev(m); return giro & baja, giro & ~baja & (m > prev(m))
+@reg("Mass Index de Dorsey: joroba de giro (sube de 27 y baja de 26,5) contra la EMA 9")
+def f(k): return mass_index(k)
+def coppock(k, a=14, b=11, w=10):
+    """Curva de Coppock (Barron's, 1962): WMA de w de (ROC a + ROC b). Largo al cruzar el cero hacia arriba; corto al revés."""
+    c = k["c"]; roc = lambda n: np.nan_to_num(100 * (c / prev(c, n) - 1)); cc = wma(roc(a) + roc(b), w); cc[:max(a, b) + w] = np.nan
+    return cu(cc, lvl(cc, 0)), cd(cc, lvl(cc, 0))
+@reg("Curva de Coppock (14, 11, 10) cruza el cero")
+def f(k): return coppock(k)
+def rvi(k, n=10, zona=0.0):
+    """Relative Vigor Index (John Ehlers): media de n de (cierre−apertura) suavizado 1-2-2-1 entre (máx−mín) suavizado;
+    señal = 1-2-2-1 del RVI. Largo cuando cruza su señal hacia arriba estando por debajo de −zona (vuelta desde abajo)."""
+    o, h, l, c = k["o"], k["h"], k["l"], k["c"]
+    sw = lambda x: (x + 2 * prev(x) + 2 * prev(x, 2) + prev(x, 3)) / 6
+    num = sma(np.nan_to_num(sw(c - o)), n); den = sma(np.nan_to_num(sw(h - l)), n); v = num / np.maximum(den, 1e-12); v[:n + 3] = np.nan
+    s = sw(v); return cu(v, s) & (v < -zona), cd(v, s) & (v > zona)
+@reg("Relative Vigor Index (Ehlers) cruza su señal desde el lado contrario (vuelta)")
+def f(k): return rvi(k, 10, 0.1)
