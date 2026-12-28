@@ -1,12 +1,12 @@
 {
- "fecha": "2026-12-27",
- "titular": "Cartera sin cambios; Mass Index, curva de Coppock y RVI de Ehlers no superan el examen",
- "nota": "La cartera del último año va +316 % en la simulación, pero su peor bache sigue en −46 %, por encima del −35 % de parada que marcó Bictor. K (Ichimoku en 13 monedas) está algo floja en 30 días (−0,19 por operación, 26 operaciones) y bien en 90 días (+0,80, 61); G (+2,41, 7) y H (+0,74, 13) ganan en 90 días con pocas operaciones, e I no ha operado en 90 días (+0,18 en el año). BTC está en unos 49.400 $, plano hoy, un 20 % por debajo de hace 30 días y un 40 % de hace 90, muy por debajo de su media de 200 días (≈ 68.400 $), con una volatilidad de unos 82 % anual frente al 47 % normal. Hoy he probado tres indicadores clásicos nuevos: el Mass Index de Dorsey (avisa de giros cuando el tamaño de las velas se dispara), la curva de Coppock (momentum lento) y el Relative Vigor Index de Ehlers (oscilador de vuelta). Mass Index y RVI pierden en casi todo; Coppock solo aprueba en 4 h saliendo con la señal contraria, ganando mucho menos que K y fallando en 3 de 4 ajustes vecinos: descartados los tres.",
+ "fecha": "2026-12-28",
+ "titular": "Cartera sin cambios; la revisión de los lunes no encuentra nada nuevo y las dos candidatas en observación aún no tienen operaciones suficientes",
+ "nota": "La cartera del último año va +325 % en la simulación, pero su peor bache sigue en −46 %, por encima del −35 % de parada que marcó Bictor. K (Ichimoku en 13 monedas) está algo floja en 30 días (−0,17 por operación, 25 operaciones) y bien en 90 días (+0,79, 61); G (+2,41, 7) y H (+0,65, 14) ganan en 90 días con pocas operaciones, e I no ha operado en 90 días (+0,18 en el año, 25). BTC está en unos 48.300 $, un 2 % menos que ayer, un 19 % por debajo de hace 30 días y un 42 % de hace 90, muy por debajo de su media de 200 días (≈ 68.300 $), con una volatilidad de unos 78 % anual frente al 47 % normal. Hoy tocaba la revisión de los lunes: en las 10 monedas de control, que no se usaron para elegir, G (+0,01), H (−0,05) e I (+0,13) siguen igual de flojas que la semana pasada, el buscador automático vuelve a dar sobre todo ajustes al pasado (solo 16 % de sus hallazgos ganan el último año) y el catálogo de indicadores aprueba un 11 % de pruebas, lo mismo que el azar. De las dos candidatas congeladas el 21/12, V (RSI alto con volumen doble) no ha dado ninguna señal y M14 (momentum de 14 días) lleva 26 operaciones cerradas con −0,28 de media: muy pocas para opinar (se exigen 100).",
  "decisiones": [
   "Se mantienen K, G, H e I con el mismo riesgo y la misma gestión; J, C, D, A y B siguen apagadas.",
-  "Mass Index, curva de Coppock y Relative Vigor Index: descartados (2 de 80 pruebas aprueban, menos que el azar; Coppock es una tendencia lenta peor que K). Tampoco sirven de «cartera rápida».",
-  "Aviso de riesgo que sigue en pie: el peor bache simulado del último año es −46 %, por encima de la parada del −35 % (Bictor decidió el 22/12 mantener el riesgo).",
-  "Bictor: nada que hacer hoy; seguir ejecutando las señales de K, G, H e I como hasta ahora."
+  "Revisión de los lunes sin novedades: nada aprueba que no sea K con otro nombre; tampoco hay «cartera rápida».",
+  "V y M14 siguen en observación con las reglas congeladas; no se opina hasta 40 operaciones de V o 100 de M14.",
+  "Aviso de riesgo que sigue en pie: el peor bache simulado del último año es −46 %, por encima de la parada del −35 % (Bictor decidió el 22/12 mantener el riesgo). Bictor: nada que hacer hoy."
  ],
  "estrategias": {
   "G": {
@@ -26,10 +26,10 @@
     "total": 16.84
    },
    "d365": {
-    "n": 49,
-    "media": 0.333,
-    "acierto": 0.408,
-    "total": 16.33
+    "n": 47,
+    "media": 0.392,
+    "acierto": 0.426,
+    "total": 18.43
    },
    "todo": {
     "n": 166,
@@ -43,28 +43,28 @@
    "estado": "activa",
    "esperado": 0.32,
    "d30": {
-    "n": 4,
-    "media": -0.868,
-    "acierto": 0.0,
-    "total": -3.47
+    "n": 3,
+    "media": -0.652,
+    "acierto": 0.333,
+    "total": -1.96
    },
    "d90": {
-    "n": 13,
-    "media": 0.744,
-    "acierto": 0.692,
-    "total": 9.68
+    "n": 14,
+    "media": 0.649,
+    "acierto": 0.714,
+    "total": 9.09
    },
    "d365": {
-    "n": 48,
-    "media": 0.646,
-    "acierto": 0.604,
-    "total": 31.0
+    "n": 49,
+    "media": 0.621,
+    "acierto": 0.612,
+    "total": 30.41
    },
    "todo": {
-    "n": 212,
-    "media": 0.31,
-    "acierto": 0.481,
-    "total": 65.73
+    "n": 213,
+    "media": 0.306,
+    "acierto": 0.484,
+    "total": 65.15
    }
   },
   "I": {
@@ -130,28 +130,28 @@
    "estado": "apagada",
    "esperado": 0.03,
    "d30": {
-    "n": 14,
-    "media": -0.641,
-    "acierto": 0.143,
-    "total": -8.97
+    "n": 17,
+    "media": -0.543,
+    "acierto": 0.176,
+    "total": -9.23
    },
    "d90": {
-    "n": 43,
-    "media": 0.172,
-    "acierto": 0.419,
-    "total": 7.38
+    "n": 46,
+    "media": 0.155,
+    "acierto": 0.413,
+    "total": 7.12
    },
    "d365": {
-    "n": 173,
-    "media": 0.293,
-    "acierto": 0.462,
-    "total": 50.61
+    "n": 174,
+    "media": 0.303,
+    "acierto": 0.466,
+    "total": 52.68
    },
    "todo": {
-    "n": 669,
-    "media": 0.017,
+    "n": 672,
+    "media": 0.016,
     "acierto": 0.371,
-    "total": 11.18
+    "total": 10.92
    }
   },
   "D": {
@@ -188,34 +188,34 @@
    "estado": "activa",
    "esperado": 0.5,
    "d30": {
-    "n": 26,
-    "media": -0.194,
-    "acierto": 0.308,
-    "total": -5.04
+    "n": 25,
+    "media": -0.169,
+    "acierto": 0.32,
+    "total": -4.23
    },
    "d90": {
     "n": 61,
-    "media": 0.796,
+    "media": 0.792,
     "acierto": 0.377,
-    "total": 48.54
+    "total": 48.33
    },
    "d365": {
-    "n": 272,
-    "media": 0.38,
-    "acierto": 0.276,
-    "total": 103.49
+    "n": 271,
+    "media": 0.385,
+    "acierto": 0.277,
+    "total": 104.32
    },
    "todo": {
-    "n": 975,
-    "media": 0.494,
-    "acierto": 0.295,
-    "total": 481.87
+    "n": 977,
+    "media": 0.452,
+    "acierto": 0.294,
+    "total": 441.59
    }
   }
  },
  "cartera_365": {
-  "operaciones": 394,
-  "resultado_pct": 315.5,
+  "operaciones": 392,
+  "resultado_pct": 325.3,
   "peor_bache_pct": -46.0
  }
 }
