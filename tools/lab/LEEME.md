@@ -127,3 +127,10 @@ Reglas del analista: no se cambia una estrategia por un mal mes (se juzga con 20
 - **Coppock**: aprueba solo 4 h X (+0,12; control +0,08, 8/10; 3,3/sem), muy por debajo de K (+0,85), y de sus 4 vecinos solo aprueba ×1,4 (×0,7 pierde el año 3, WMA 6 el año 1, WMA 15 el año 4). 1 día X +0,64 pero pierde el año 3. DESCARTADO: tendencia lenta peor hecha que K, no hace falta pasarla por suma_cartera.
 - Aprueban 2 de 80 (2,5 %), menos de lo que aprueba el azar. Tampoco hay «cartera rápida» (lo de 1 h pierde).
 - Mercado: BTC ≈ 49.400 $ (plano en 24 h), −20 % en 30 días y −40 % en 90; media de 200 días ≈ 68.400 $; volatilidad 30 días ≈ 82 % anual frente a 47 % del año. revision.py: último año +316 % con peor bache −46 %. K 30 días −0,19 (26), 90 días +0,80 (61); G 90 días +2,41 (7), H +0,74 (13), I sin operaciones en 90 días (+0,18 en el año, 25).
+
+## Lunes 28 dic 2026: revisión de los lunes sin novedades
+- **Fuera de muestra** (10 de control): G +0,01, H −0,05, I +0,13, J −0,19 (cartera −0,05). Igual que el 21/12.
+- **Buscador** (`inventar.py` + `control_inventar.py`): 258 validadas, solo 40 (16 %) ganan el año 4 (media −0,13); 27 aprueban todo, ninguna nueva respecto a V. Sigue siendo ajuste al pasado.
+- **Catálogo**: 768 combinaciones, 84 aprueban (11 %, como el azar); todas ya estudiadas (tendencia en 4 h = K con otro nombre).
+- **Candidatas congeladas desde el 21/12**: V sin ninguna señal; M14 26 operaciones cerradas, media −0,28. Lejos de los mínimos (40 / 100).
+- Mercado: BTC ≈ 48.300 $ (−2 % en 24 h), −19 % en 30 días y −42 % en 90; media de 200 días ≈ 68.300 $; volatilidad 30 días ≈ 78 % anual frente a 47 % del año. revision.py: último año +325 % con peor bache −46 %. K 30 días −0,17 (25), 90 días +0,79 (61); G 90 días +2,41 (7), H +0,65 (14), I sin operaciones en 90 días (+0,18 en el año, 25).
