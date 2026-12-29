@@ -372,3 +372,41 @@ def rvi(k, n=10, zona=0.0):
     s = sw(v); return cu(v, s) & (v < -zona), cd(v, s) & (v > zona)
 @reg("Relative Vigor Index (Ehlers) cruza su señal desde el lado contrario (vuelta)")
 def f(k): return rvi(k, 10, 0.1)
+def mama_fama(k, fl=0.5, sl=0.05):
+    """MESA Adaptive Moving Average de John Ehlers (Rocket Science for Traders, 2001): media que se adapta a la fase del ciclo
+    (transformada de Hilbert). Largo cuando MAMA cruza por encima de FAMA (su versión lenta); corto al revés."""
+    p = (k["h"] + k["l"]) / 2; n = len(p); z = lambda: np.zeros(n)
+    sm, de, I1, Q1, I2, Q2, Re, Im, per, ph, ma, fa = (z() for _ in range(12))
+    ma[:] = p; fa[:] = p
+    for i in range(6, n):
+        sm[i] = (4 * p[i] + 3 * p[i - 1] + 2 * p[i - 2] + p[i - 3]) / 10; a = 0.075 * per[i - 1] + 0.54
+        h = lambda x: (0.0962 * x[i] + 0.5769 * x[i - 2] - 0.5769 * x[i - 4] - 0.0962 * x[i - 6]) * a
+        de[i] = h(sm); Q1[i] = h(de); I1[i] = de[i - 3]; jI = h(I1); jQ = h(Q1)
+        I2[i] = 0.2 * (I1[i] - jQ) + 0.8 * I2[i - 1]; Q2[i] = 0.2 * (Q1[i] + jI) + 0.8 * Q2[i - 1]
+        Re[i] = 0.2 * (I2[i] * I2[i - 1] + Q2[i] * Q2[i - 1]) + 0.8 * Re[i - 1]; Im[i] = 0.2 * (I2[i] * Q2[i - 1] - Q2[i] * I2[i - 1]) + 0.8 * Im[i - 1]
+        pr = 360 / np.degrees(np.arctan(Im[i] / Re[i])) if Im[i] != 0 and Re[i] != 0 else per[i - 1]
+        if per[i - 1] > 0: pr = min(max(pr, 0.67 * per[i - 1]), 1.5 * per[i - 1])
+        pr = min(max(pr, 6), 50); per[i] = 0.2 * pr + 0.8 * per[i - 1]
+        ph[i] = np.degrees(np.arctan(Q1[i] / I1[i])) if I1[i] != 0 else ph[i - 1]
+        dp = max(ph[i - 1] - ph[i], 1); al = min(max(fl / dp, sl), fl)
+        ma[i] = al * p[i] + (1 - al) * ma[i - 1]; fa[i] = 0.5 * al * ma[i] + (1 - 0.5 * al) * fa[i - 1]
+    ma[:60] = np.nan; fa[:60] = np.nan; return cu(ma, fa), cd(ma, fa)
+@reg("MAMA/FAMA de Ehlers (0,5/0,05): la media adaptativa cruza su versión lenta")
+def f(k): return mama_fama(k)
+def klinger(k, f=34, s=55, g=13, tend=100):
+    """Oscilador de volumen de Stephen Klinger (1997): fuerza del volumen según la dirección del precio típico, EMA 34 − EMA 55,
+    señal EMA 13. Klinger lo usa a favor de la tendencia: largo si KVO cruza su señal hacia arriba con el precio sobre su EMA 100."""
+    h, l, c, v = k["h"], k["l"], k["c"], k["v"]; hlc = h + l + c; tr = np.where(hlc > prev(hlc), 1.0, -1.0); dm = h - l; n = len(c); cm = np.copy(dm)
+    for i in range(1, n): cm[i] = (cm[i - 1] if tr[i] == tr[i - 1] else dm[i - 1]) + dm[i]
+    vf = v * np.abs(2 * (dm / np.maximum(cm, 1e-12) - 1)) * tr * 100; vf[0] = 0
+    kv = ema(vf, f) - ema(vf, s); sg = ema(kv, g); m = ema(c, tend); kv[:s + g] = np.nan
+    return cu(kv, sg) & (c > m), cd(kv, sg) & (c < m)
+@reg("Oscilador de volumen de Klinger (34, 55, 13) cruza su señal a favor de la EMA 100")
+def f(k): return klinger(k)
+def cerca_maximo(k, dias=365, um=0.95):
+    """Cercanía al máximo de 1 año (George y Hwang 2004, «52-week high momentum»): largo cuando el cierre sube por encima del
+    95 % del máximo de 365 días (vuelve a estar cerca del máximo); corto cuando baja del 105 % del mínimo de 365 días."""
+    c = k["c"]; n = int(dias * k["bpd"]); hi = rmax(k["h"], n); lo = rmin(k["l"], n); r1 = c / hi; r2 = c / lo
+    return cu(r1, lvl(r1, um)), cd(r2, lvl(r2, 2 - um))
+@reg("Cerca del máximo de 1 año (George y Hwang): cierre sube del 95 % del máximo / baja del 105 % del mínimo")
+def f(k): return cerca_maximo(k)
