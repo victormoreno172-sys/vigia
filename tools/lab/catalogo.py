@@ -410,3 +410,30 @@ def cerca_maximo(k, dias=365, um=0.95):
     return cu(r1, lvl(r1, um)), cd(r2, lvl(r2, 2 - um))
 @reg("Cerca del máximo de 1 año (George y Hwang): cierre sube del 95 % del máximo / baja del 105 % del mínimo")
 def f(k): return cerca_maximo(k)
+def holy_grail(k, n_adx=14, um=30, n_ema=20):
+    """«Holy Grail» de Linda Raschke (Street Smarts, 1995): con tendencia fuerte (ADX > 30 y +DI > −DI), el precio retrocede
+    hasta tocar la EMA 20; se entra cuando la vela siguiente cierra por encima del máximo de la vela que tocó la media
+    (simétrico en corto). Es una entrada en retroceso dentro de la tendencia."""
+    h, l, c = k["h"], k["l"], k["c"]; a, p, m = E.adx(k, n_adx); e = ema(c, n_ema)
+    tl = prev(((l <= e) & (a > um) & (p > m)).astype(float)) > 0; ts = prev(((h >= e) & (a > um) & (m > p)).astype(float)) > 0
+    return tl & (c > prev(h)), ts & (c < prev(l))
+@reg("Holy Grail de Raschke: ADX > 30, retroceso a la EMA 20 y cierre sobre el máximo de esa vela")
+def f(k): return holy_grail(k)
+def triple_pantalla(k, n_t=65, n_s=14, lo=30):
+    """Triple pantalla de Alexander Elder (Trading for a Living, 1993): 1.ª pantalla, tendencia de la escala superior (EMA 13
+    de la vela ×5 ≈ EMA 65, subiendo); 2.ª, oscilador en contra (estocástico 14 < 30); 3.ª, entrada cuando el cierre supera el
+    máximo de la vela anterior. Simétrico en corto (EMA bajando, estocástico > 70, cierre bajo el mínimo anterior)."""
+    c = k["c"]; t = ema(c, n_t); lo_, hi_ = rmin(k["l"], n_s), rmax(k["h"], n_s)
+    sk = sma(np.nan_to_num(100 * (c - lo_) / np.maximum(hi_ - lo_, 1e-12), nan=50.0), 3); up = t > prev(t); dn = t < prev(t)
+    return up & (prev(sk) < lo) & (c > prev(k["h"])), dn & (prev(sk) > 100 - lo) & (c < prev(k["l"]))
+@reg("Triple pantalla de Elder: EMA 65 a favor, estocástico en contra (<30) y ruptura de la vela anterior")
+def f(k): return triple_pantalla(k)
+def vidya(k, n=20, m=9):
+    """VIDYA de Tushar Chande (1992): media exponencial cuya velocidad es |CMO de 9| (se acelera con tendencia, se para en
+    lateral). Señal: el cierre cruza la VIDYA 20."""
+    c = k["c"]; d = np.diff(c, prepend=c[0]); su = sma(np.maximum(d, 0), m) * m; sd = sma(np.maximum(-d, 0), m) * m
+    cmo = np.nan_to_num(np.abs(su - sd) / np.maximum(su + sd, 1e-12)); al = 2 / (n + 1) * cmo; v = np.copy(c).astype(float)
+    for i in range(1, len(c)): v[i] = al[i] * c[i] + (1 - al[i]) * v[i - 1]
+    v[:n * 3] = np.nan; return cu(c, v), cd(c, v)
+@reg("VIDYA de Chande (20, CMO 9): el cierre cruza la media dinámica")
+def f(k): return vidya(k)
