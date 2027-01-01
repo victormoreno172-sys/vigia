@@ -1,11 +1,11 @@
 {
- "fecha": "2026-12-31",
- "titular": "Cartera sin cambios; tres ideas clásicas de entrada en retroceso (Holy Grail de Raschke, Triple pantalla de Elder y VIDYA de Chande) estudiadas y descartadas",
- "nota": "La estrategia principal, K (Ichimoku en 13 monedas), va floja en el último mes (−0,10 por operación en 22 operaciones) pero sigue bien en 90 días (+0,74 en 62) y en el año (+0,38 en 272). G y H van en positivo en 90 días (+2,41 y +0,56) aunque cada una perdió sus pocas operaciones del último mes; I volvió a operar tras meses parada (una operación, −0,06). Bitcoin rebota a unos 50.900 $ (+5 % en 24 h), pero sigue bajista: −16 % en 30 días, −41 % en 90 y muy por debajo de su media de 200 días (≈ 68.100 $), con mucha volatilidad (≈ 78 % anual frente a 48 % del año). Hoy he probado tres métodos clásicos de libros: el «Holy Grail» de Linda Raschke y la «Triple pantalla» de Alexander Elder (entrar en un retroceso dentro de la tendencia) y la media VIDYA de Tushar Chande, en 209 versiones. Aprueban el examen un 8,6 %, lo mismo que aprobaría el azar; la mejor (Holy Grail en 4 h) no supera la prueba de suerte (4,3 %, se exige menos del 1 %), sus ajustes vecinos fallan y no mejora a K, así que las tres quedan descartadas y tampoco dan una «cartera rápida». En la simulación de la cartera, el peor bache del último año sigue en −46 %, por encima del −35 % de la parada.",
+ "fecha": "2027-01-01",
+ "titular": "Cartera sin cambios; estudiadas las operaciones a la vez: poner un tope por dirección a K no aporta nada que no dé simplemente tener menos K abiertas",
+ "nota": "K, la estrategia principal (Ichimoku en 13 monedas), sigue floja en el último mes (−0,11 por operación en 23 operaciones), pero va bien en 90 días (+0,64 en 62) y en el año (+0,36 en 273). G y H siguen en positivo en 90 días (+2,41 y +0,56) aunque perdieron sus pocas operaciones del último mes; I lleva una sola operación en 90 días (−0,64) y +0,15 en el año (26). Bitcoin vuelve a bajar a unos 49.300 $ (−4 % en 24 h): −18 % en 30 días, −42 % en 90 y muy por debajo de su media de 200 días (≈ 68.000 $), con volatilidad muy alta (≈ 86 % anual frente a 47 % del año). Hoy he estudiado cuánto riesgo se junta cuando hay muchas operaciones abiertas a la vez: G, H e I apenas se mueven al ritmo de K (correlación diaria 0,10, −0,04 y 0,26), así que combinan bien, pero K tiene de media 8 operaciones abiertas y casi 7 en la misma dirección, y eso es lo que dispara el bache. Poner un tope por dirección (máx. 2-3 en el mismo sentido) sube la calidad de la cartera (Sharpe de 0,98 a 1,37-1,57), pero quitando esas mismas operaciones al azar sale casi igual: la mejora viene solo de tener menos K a la vez, no de elegir mejor, y ningún tope gana en los 4 años por separado, así que no lo propongo. En la simulación, el peor bache del último año sigue en −46 %, por encima del −35 % de la parada.",
  "decisiones": [
   "Se mantiene todo: K, G, H e I activas con el riesgo que decidiste (G/H/I 3 %, K 2 % sin límite); J, C, D, A y B apagadas.",
-  "Holy Grail, Triple pantalla y VIDYA descartadas: no pasan la prueba de suerte ni mejoran a K; no hay «cartera rápida» que proponer.",
-  "Riesgo: el bache simulado del último año sigue en −46 %; tú decidiste el 22/12 no bajarlo y lo respeto, solo te lo recuerdo. Tú: sigue ejecutando las señales como hasta ahora."
+  "Topes por dirección para K (máx. 2, 3, 4, 6 u 8 en el mismo sentido) y tope al riesgo neto de la cartera: estudiados y NO propuestos; no aportan nada que no dé bajar el riesgo de K.",
+  "Riesgo: el bache simulado del último año sigue en −46 %; el estudio de hoy confirma que la causa es el número de K abiertas a la vez. Tú decidiste el 22/12 no bajarlo y lo respeto. Tú: sigue ejecutando las señales como hasta ahora."
  ],
  "estrategias": {
   "G": {
@@ -60,10 +60,10 @@
     "total": 29.19
    },
    "todo": {
-    "n": 213,
-    "media": 0.3,
-    "acierto": 0.479,
-    "total": 63.93
+    "n": 211,
+    "media": 0.313,
+    "acierto": 0.483,
+    "total": 66.1
    }
   },
   "I": {
@@ -72,27 +72,27 @@
    "esperado": 0.6,
    "d30": {
     "n": 1,
-    "media": -0.057,
+    "media": -0.641,
     "acierto": 0.0,
-    "total": -0.06
+    "total": -0.64
    },
    "d90": {
     "n": 1,
-    "media": -0.057,
+    "media": -0.641,
     "acierto": 0.0,
-    "total": -0.06
+    "total": -0.64
    },
    "d365": {
     "n": 26,
-    "media": 0.171,
+    "media": 0.149,
     "acierto": 0.308,
-    "total": 4.45
+    "total": 3.87
    },
    "todo": {
-    "n": 133,
-    "media": 0.557,
-    "acierto": 0.436,
-    "total": 74.1
+    "n": 132,
+    "media": 0.532,
+    "acierto": 0.439,
+    "total": 70.22
    }
   },
   "J": {
@@ -147,10 +147,10 @@
     "total": 53.79
    },
    "todo": {
-    "n": 671,
-    "media": 0.018,
-    "acierto": 0.371,
-    "total": 12.12
+    "n": 670,
+    "media": 0.015,
+    "acierto": 0.37,
+    "total": 10.16
    }
   },
   "D": {
@@ -170,10 +170,10 @@
     "total": 7.52
    },
    "d365": {
-    "n": 89,
-    "media": 0.285,
-    "acierto": 0.438,
-    "total": 25.4
+    "n": 88,
+    "media": 0.301,
+    "acierto": 0.443,
+    "total": 26.45
    },
    "todo": {
     "n": 338,
@@ -187,34 +187,34 @@
    "estado": "activa",
    "esperado": 0.5,
    "d30": {
-    "n": 22,
-    "media": -0.097,
-    "acierto": 0.318,
-    "total": -2.13
+    "n": 23,
+    "media": -0.114,
+    "acierto": 0.348,
+    "total": -2.62
    },
    "d90": {
     "n": 62,
-    "media": 0.737,
+    "media": 0.641,
     "acierto": 0.355,
-    "total": 45.71
+    "total": 39.74
    },
    "d365": {
-    "n": 272,
-    "media": 0.376,
-    "acierto": 0.272,
-    "total": 102.35
+    "n": 273,
+    "media": 0.364,
+    "acierto": 0.271,
+    "total": 99.34
    },
    "todo": {
-    "n": 983,
-    "media": 0.405,
+    "n": 985,
+    "media": 0.402,
     "acierto": 0.288,
-    "total": 398.24
+    "total": 395.78
    }
   }
  },
  "cartera_365": {
-  "operaciones": 394,
-  "resultado_pct": 311.8,
+  "operaciones": 395,
+  "resultado_pct": 297.3,
   "peor_bache_pct": -46.0
  }
 }
