@@ -437,3 +437,30 @@ def vidya(k, n=20, m=9):
     v[:n * 3] = np.nan; return cu(c, v), cd(c, v)
 @reg("VIDYA de Chande (20, CMO 9): el cierre cruza la media dinámica")
 def f(k): return vidya(k)
+def elder_ray(k, n=13):
+    """Elder-ray de Alexander Elder (1989; Trading for a Living): Bull Power = máximo − EMA 13, Bear Power = mínimo − EMA 13.
+    Largo cuando la EMA 13 sube y Bear Power es negativo pero sube (el retroceso pierde fuerza); corto al revés
+    (EMA baja, Bull Power positivo y bajando). Solo la primera vela en que se cumple."""
+    c = k["c"]; e = ema(c, n); bull = k["h"] - e; bear = k["l"] - e
+    up = (e > prev(e)) & (bear < 0) & (bear > prev(bear)); dn = (e < prev(e)) & (bull > 0) & (bull < prev(bull))
+    return up & ~(np.nan_to_num(prev(up.astype(float))) > 0), dn & ~(np.nan_to_num(prev(dn.astype(float))) > 0)
+@reg("Elder-ray (EMA 13): Bear Power negativo que sube con la EMA subiendo (retroceso que se agota)")
+def f(k): return elder_ray(k)
+def ease_mov(k, n=14):
+    """Ease of Movement de Richard Arms (1996): (cambio del punto medio) × (máx − mín) / volumen, media de 14.
+    El precio se mueve «con facilidad» (poco volumen para mucho recorrido). Largo al cruzar el cero hacia arriba."""
+    m = (k["h"] + k["l"]) / 2; em = (m - prev(m)) * (k["h"] - k["l"]) / np.maximum(k["v"], 1e-9)
+    em = np.nan_to_num(em); em = em / np.maximum(np.nan_to_num(sma(np.abs(em), 200)), 1e-12)
+    x = sma(np.nan_to_num(em), n); x[:200 + n] = np.nan; return cu(x, lvl(x, 0)), cd(x, lvl(x, 0))
+@reg("Ease of Movement de Arms (14) cruza el cero")
+def f(k): return ease_mov(k)
+def dorsey_rvi(k, n=10, s=14, um=60):
+    """Relative Volatility Index de Donald Dorsey (1993): como el RSI pero con la desviación típica de 10 velas en vez del
+    cambio del precio (volatilidad de subida frente a la de bajada), suavizado de Wilder 14. Largo al cruzar 60 hacia arriba,
+    corto al cruzar 40 hacia abajo (uso de TradingView)."""
+    c = k["c"]; sd = np.nan_to_num(std(c, n)); d = c - prev(c); u = np.where(d > 0, sd, 0.0); w = np.where(d < 0, sd, 0.0)
+    a = 1.0 / s; U = np.zeros(len(c)); W = np.zeros(len(c))
+    for i in range(1, len(c)): U[i] = a * u[i] + (1 - a) * U[i - 1]; W[i] = a * w[i] + (1 - a) * W[i - 1]
+    r = 100 * U / np.maximum(U + W, 1e-12); r[:n + 3 * s] = np.nan; return cu(r, lvl(r, um)), cd(r, lvl(r, 100 - um))
+@reg("Relative Volatility Index de Dorsey (10, 14) cruza 60 / 40")
+def f(k): return dorsey_rvi(k)
