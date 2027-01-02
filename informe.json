@@ -1,11 +1,11 @@
 {
- "fecha": "2027-01-01",
- "titular": "Cartera sin cambios; estudiadas las operaciones a la vez: poner un tope por dirección a K no aporta nada que no dé simplemente tener menos K abiertas",
- "nota": "K, la estrategia principal (Ichimoku en 13 monedas), sigue floja en el último mes (−0,11 por operación en 23 operaciones), pero va bien en 90 días (+0,64 en 62) y en el año (+0,36 en 273). G y H siguen en positivo en 90 días (+2,41 y +0,56) aunque perdieron sus pocas operaciones del último mes; I lleva una sola operación en 90 días (−0,64) y +0,15 en el año (26). Bitcoin vuelve a bajar a unos 49.300 $ (−4 % en 24 h): −18 % en 30 días, −42 % en 90 y muy por debajo de su media de 200 días (≈ 68.000 $), con volatilidad muy alta (≈ 86 % anual frente a 47 % del año). Hoy he estudiado cuánto riesgo se junta cuando hay muchas operaciones abiertas a la vez: G, H e I apenas se mueven al ritmo de K (correlación diaria 0,10, −0,04 y 0,26), así que combinan bien, pero K tiene de media 8 operaciones abiertas y casi 7 en la misma dirección, y eso es lo que dispara el bache. Poner un tope por dirección (máx. 2-3 en el mismo sentido) sube la calidad de la cartera (Sharpe de 0,98 a 1,37-1,57), pero quitando esas mismas operaciones al azar sale casi igual: la mejora viene solo de tener menos K a la vez, no de elegir mejor, y ningún tope gana en los 4 años por separado, así que no lo propongo. En la simulación, el peor bache del último año sigue en −46 %, por encima del −35 % de la parada.",
+ "fecha": "2027-01-02",
+ "titular": "Cartera sin cambios; probados tres indicadores nuevos (Elder-ray, Ease of Movement y RVI de Dorsey): ninguno mejora a K",
+ "nota": "K, la estrategia principal (Ichimoku en 13 monedas), sigue floja en el último mes (−0,26 por operación en 25 operaciones), pero gana en 90 días (+0,57 en 65) y en el año (+0,37 en 276). G sigue en +2,41 en 90 días (7 operaciones), H en +0,70 (16) e I lleva una sola operación en 90 días (−1,02) y +0,13 en el año (26); ninguna tiene aún 20 operaciones en 90 días para juzgarla. Bitcoin vuelve a bajar a unos 46.900 $ (−5 % en 24 h): −16 % en 30 días, −45 % en 90 y muy por debajo de su media de 200 días (≈ 67.900 $), con volatilidad muy alta (≈ 84 % anual frente a 47 % del año). Hoy he probado tres indicadores clásicos en 13 monedas y 4 años: el Elder-ray de Elder y el Ease of Movement de Arms no ganan nada; el Relative Volatility Index de Dorsey sí aprueba en velas de 4 h y de 1 h, pero es otra forma de seguir la tendencia muy parecida a K (correlación 0,82), peor que ella, y la versión de 1 h (la que daría operaciones casi diarias) perdió en el último año, así que la descarto. En la simulación, el peor bache del último año sigue en −46 %, por encima del −35 % de la parada.",
  "decisiones": [
   "Se mantiene todo: K, G, H e I activas con el riesgo que decidiste (G/H/I 3 %, K 2 % sin límite); J, C, D, A y B apagadas.",
-  "Topes por dirección para K (máx. 2, 3, 4, 6 u 8 en el mismo sentido) y tope al riesgo neto de la cartera: estudiados y NO propuestos; no aportan nada que no dé bajar el riesgo de K.",
-  "Riesgo: el bache simulado del último año sigue en −46 %; el estudio de hoy confirma que la causa es el número de K abiertas a la vez. Tú decidiste el 22/12 no bajarlo y lo respeto. Tú: sigue ejecutando las señales como hasta ahora."
+  "Elder-ray, Ease of Movement y RVI de Dorsey: estudiados y descartados; tampoco sirven de «cartera rápida».",
+  "Riesgo: el bache simulado del último año sigue en −46 %; decidiste el 22/12 no bajarlo y lo respeto. Tú: sigue ejecutando las señales como hasta ahora."
  ],
  "estrategias": {
   "G": {
@@ -42,28 +42,28 @@
    "estado": "activa",
    "esperado": 0.32,
    "d30": {
-    "n": 3,
-    "media": -1.058,
-    "acierto": 0.0,
-    "total": -3.17
+    "n": 5,
+    "media": 0.02,
+    "acierto": 0.4,
+    "total": 0.1
    },
    "d90": {
-    "n": 14,
-    "media": 0.563,
-    "acierto": 0.643,
-    "total": 7.88
+    "n": 16,
+    "media": 0.697,
+    "acierto": 0.688,
+    "total": 11.15
    },
    "d365": {
-    "n": 49,
-    "media": 0.596,
-    "acierto": 0.592,
-    "total": 29.19
+    "n": 51,
+    "media": 0.637,
+    "acierto": 0.608,
+    "total": 32.47
    },
    "todo": {
-    "n": 211,
-    "media": 0.313,
-    "acierto": 0.483,
-    "total": 66.1
+    "n": 213,
+    "media": 0.326,
+    "acierto": 0.488,
+    "total": 69.38
    }
   },
   "I": {
@@ -72,27 +72,27 @@
    "esperado": 0.6,
    "d30": {
     "n": 1,
-    "media": -0.641,
+    "media": -1.021,
     "acierto": 0.0,
-    "total": -0.64
+    "total": -1.02
    },
    "d90": {
     "n": 1,
-    "media": -0.641,
+    "media": -1.021,
     "acierto": 0.0,
-    "total": -0.64
+    "total": -1.02
    },
    "d365": {
     "n": 26,
-    "media": 0.149,
+    "media": 0.134,
     "acierto": 0.308,
-    "total": 3.87
+    "total": 3.49
    },
    "todo": {
     "n": 132,
-    "media": 0.532,
+    "media": 0.512,
     "acierto": 0.439,
-    "total": 70.22
+    "total": 67.52
    }
   },
   "J": {
@@ -135,22 +135,22 @@
     "total": -4.86
    },
    "d90": {
-    "n": 46,
-    "media": 0.155,
-    "acierto": 0.413,
-    "total": 7.12
+    "n": 45,
+    "media": 0.119,
+    "acierto": 0.4,
+    "total": 5.37
    },
    "d365": {
     "n": 173,
     "media": 0.311,
     "acierto": 0.468,
-    "total": 53.79
+    "total": 53.81
    },
    "todo": {
-    "n": 670,
-    "media": 0.015,
-    "acierto": 0.37,
-    "total": 10.16
+    "n": 671,
+    "media": 0.018,
+    "acierto": 0.371,
+    "total": 12.12
    }
   },
   "D": {
@@ -158,28 +158,28 @@
    "estado": "apagada",
    "esperado": 0.0,
    "d30": {
-    "n": 9,
-    "media": 0.314,
-    "acierto": 0.444,
-    "total": 2.83
+    "n": 10,
+    "media": 0.482,
+    "acierto": 0.5,
+    "total": 4.82
    },
    "d90": {
-    "n": 19,
-    "media": 0.396,
-    "acierto": 0.474,
-    "total": 7.52
+    "n": 20,
+    "media": 0.476,
+    "acierto": 0.5,
+    "total": 9.51
    },
    "d365": {
     "n": 88,
-    "media": 0.301,
-    "acierto": 0.443,
-    "total": 26.45
+    "media": 0.335,
+    "acierto": 0.455,
+    "total": 29.49
    },
    "todo": {
-    "n": 338,
-    "media": -0.0,
-    "acierto": 0.343,
-    "total": -0.09
+    "n": 339,
+    "media": 0.006,
+    "acierto": 0.345,
+    "total": 1.9
    }
   },
   "K": {
@@ -187,34 +187,34 @@
    "estado": "activa",
    "esperado": 0.5,
    "d30": {
-    "n": 23,
-    "media": -0.114,
-    "acierto": 0.348,
-    "total": -2.62
+    "n": 25,
+    "media": -0.26,
+    "acierto": 0.36,
+    "total": -6.5
    },
    "d90": {
-    "n": 62,
-    "media": 0.641,
-    "acierto": 0.355,
-    "total": 39.74
+    "n": 65,
+    "media": 0.574,
+    "acierto": 0.385,
+    "total": 37.33
    },
    "d365": {
-    "n": 273,
-    "media": 0.364,
-    "acierto": 0.271,
-    "total": 99.34
+    "n": 276,
+    "media": 0.367,
+    "acierto": 0.279,
+    "total": 101.25
    },
    "todo": {
-    "n": 985,
-    "media": 0.402,
-    "acierto": 0.288,
-    "total": 395.78
+    "n": 990,
+    "media": 0.398,
+    "acierto": 0.291,
+    "total": 394.23
    }
   }
  },
  "cartera_365": {
-  "operaciones": 395,
-  "resultado_pct": 297.3,
+  "operaciones": 400,
+  "resultado_pct": 316.6,
   "peor_bache_pct": -46.0
  }
 }
